@@ -36,7 +36,6 @@ import { api } from "@/convex/_generated/api"
 import { RegistrationForm } from "@/components/botkos/registration-form"
 import { BotKosLogo } from "@/components/botkos/botkos-logo"
 import { PageLoader } from "@/components/botkos/page-loader"
-import { IdentityVerificationNotice } from "@/components/botkos/identity-verification-notice"
 import { ImageLightbox } from "@/components/botkos/image-lightbox"
 import type { PublicRoom } from "@/components/botkos/room-detail-card"
 
@@ -712,9 +711,7 @@ export default function PublicRegistrationPage() {
 
           {/* ── Right Column: Sticky Booking Form (~5 cols) ───────────────── */}
           <div className="lg:col-span-5 lg:sticky lg:top-20 space-y-6">
-            {!property.ownerIdentityVerified ? (
-              <IdentityVerificationNotice action="pendaftaran" />
-            ) : property.rooms.length > 0 ? (
+            {property.rooms.length > 0 ? (
               <>
                 {registrationHint?.valid ? <div className="border border-[var(--wood)] bg-[#fff8e8] p-4 text-sm leading-6 text-[var(--ink)]">
                   Melanjutkan pengajuan <strong>{applicationCode}</strong> untuk

@@ -22,7 +22,6 @@ import {
 import { RentPaymentForm } from "@/components/botkos/rent-payment-form"
 import { BotKosLogo } from "@/components/botkos/botkos-logo"
 import { PageLoader } from "@/components/botkos/page-loader"
-import { IdentityVerificationNotice } from "@/components/botkos/identity-verification-notice"
 
 export default function PublicRentPaymentPage() {
   const params = useParams<{ propertySlug: string }>()
@@ -270,10 +269,7 @@ export default function PublicRentPaymentPage() {
                 </h2>
               </div>
               <div className="p-6">
-                {property.ownerIdentityVerified
-                  ? <RentPaymentForm propertyName={property.name} slug={property.slug} />
-                  : <IdentityVerificationNotice action="pembayaran" />
-                }
+                <RentPaymentForm propertyName={property.name} slug={property.slug} />
               </div>
             </div>
 
