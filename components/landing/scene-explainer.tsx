@@ -88,7 +88,7 @@ function SceneLinkShare({ reduced }: { reduced: boolean }) {
   )
 }
 
-const FORM_FIELDS = ["Nama lengkap", "No. KTP", "Tanggal masuk", "Upload bukti"]
+const FORM_FIELDS = ["Nama lengkap", "Nomor WhatsApp", "Kamar yang dipilih", "Upload bukti"]
 
 function SceneFormFill({ reduced }: { reduced: boolean }) {
   return (
