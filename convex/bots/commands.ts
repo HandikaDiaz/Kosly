@@ -12,12 +12,14 @@ export const OWNER_COMMANDS = [
 ] as const
 
 const referencePattern = /^(?:KSL|VERIFY|BILL|REPORT)-[A-Z0-9]{4,32}$/
+const whatsappConnectPattern = /^(?:(?:halo|hai|hi)\s+botkos[\s,!.-]*)?(?:saya\s+ingin\s+)?(?:meng)?hubungkan\s+(?:akun\s+)?whatsapp(?:\s+saya)?[.!?]*$/i
 const maxReasonLength = 160
 const isCommand = (value: string, name: string) => value === `/${name}` || value === name
 
 export const parseBotCommand = (text: string): BotCommand => {
   const normalized = text.trim().replace(/\s+/g, " ")
   if (!normalized) return { kind: "invalid" }
+  if (whatsappConnectPattern.test(normalized)) return { kind: "whatsapp_connect" }
   const upperNormalized = normalized.toUpperCase()
   if (isCommand(upperNormalized, "START") || isCommand(upperNormalized, "HELP")) return { kind: "help" }
   if (isCommand(upperNormalized, "CHATID") || isCommand(upperNormalized, "CHAT_ID")) return { kind: "chat_id" }

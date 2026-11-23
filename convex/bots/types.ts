@@ -33,6 +33,7 @@ export type BotCommand =
   | { kind: "reject"; reference: string; reason: string }
   | { kind: "help" }
   | { kind: "chat_id" }
+  | { kind: "whatsapp_connect" }
   | { kind: "status" | "subscription" | "upgrade" | "pending" | "summary" | "monthly_report" }
   | { kind: "admin_decision"; decision: "approve" | "reject"; reference: string }
   | { kind: "selection"; value: string }

@@ -41,4 +41,10 @@ describe("parseBotCommand", () => {
     expect(parseBotCommand("tambahkamar")).toEqual({ kind: "add_room" })
     expect(parseBotCommand("editkamar 12 status kosong")).toEqual({ kind: "edit_room", roomNumber: "12", field: "status", value: "kosong" })
   })
+
+  test("parses WhatsApp connect greeting from settings button", () => {
+    expect(parseBotCommand("Halo BotKos, saya ingin menghubungkan WhatsApp saya.")).toEqual({ kind: "whatsapp_connect" })
+    expect(parseBotCommand("Halo Botkos, saya ingin menghubungkan WhatsApp saya")).toEqual({ kind: "whatsapp_connect" })
+    expect(parseBotCommand("hubungkan whatsapp")).toEqual({ kind: "whatsapp_connect" })
+  })
 })

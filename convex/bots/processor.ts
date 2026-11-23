@@ -18,7 +18,7 @@ import { buildTelegramCancelMarkup, buildTelegramUpgradeMessage } from "./telegr
 import { parseRoomWizardInput } from "./roomWizard"
 import { finalizeAddRoomInContext, type RoomWizardData } from "./roomFlow"
 import { propertyTabUrl } from "../lib/propertyTabs"
-import { buildChatIdMessage, buildHelpMessage, buildUnknownCommandMessage, buildWelcomeMessage, commandForChannel } from "./help"
+import { buildChatIdMessage, buildHelpMessage, buildUnknownCommandMessage, buildWelcomeMessage, buildWhatsAppConnectMessage, commandForChannel } from "./help"
 import { isRaporEnabled } from "../lib/raporGate"
 
 const channelValidator = v.union(v.literal("telegram"), v.literal("whatsapp"))
@@ -112,6 +112,9 @@ export const processEvent = internalMutation({
         return response(args.channel, chatId, buildChatIdMessage(chatId))
       }
       if (args.channel === "telegram" && unlinkedCommand.kind === "help") return response(args.channel, chatId, buildHelpMessage("telegram", chatId))
+      if (args.channel === "whatsapp" && unlinkedCommand.kind === "whatsapp_connect") {
+        return response(args.channel, chatId, buildWhatsAppConnectMessage(chatId, false))
+      }
       if (args.channel === "whatsapp") {
         const senderDigits = (args.senderPhone ?? chatId).replace(/\D/g, "")
         const refMatch = incomingText.match(/#([a-zA-Z0-9_-]+)/)
@@ -229,8 +232,6 @@ export const processEvent = internalMutation({
       }
     }
 
-    if (isFirstWhatsAppMessage) return response(args.channel, chatId, buildWelcomeMessage("whatsapp"))
-
     const parsed = args.callbackAction === "upgrade" && args.callbackReference
       ? { kind: "selection" as const, value: args.callbackReference.replace(":", " ") }
       : args.callbackAction === "cancel" && args.callbackReference
@@ -238,6 +239,14 @@ export const processEvent = internalMutation({
         : args.callbackAction && args.callbackReference
           ? { kind: args.callbackAction, reference: args.callbackReference, reason: "Ditolak melalui bot Telegram." }
           : parseBotCommand(args.text ?? "")
+
+    if (args.channel === "whatsapp" && parsed.kind === "whatsapp_connect") {
+      return response(args.channel, chatId, buildWhatsAppConnectMessage(chatId, true))
+    }
+    if (isFirstWhatsAppMessage) return response(args.channel, chatId, buildWelcomeMessage("whatsapp"))
+    if (parsed.kind === "whatsapp_connect") {
+      return response(args.channel, chatId, "Untuk menghubungkan WhatsApp, kirim pesan ini ke nomor WhatsApp BotKos. Untuk Telegram, gunakan /chatid.")
+    }
 
     if (parsed.kind === "privacy") return response(args.channel, chatId, privacyReply((env as typeof env & Record<string, string | undefined>).APP_BASE_URL, (env as typeof env & Record<string, string | undefined>).NEXT_PUBLIC_LEGAL_REVIEWED))
     if (parsed.kind === "report_property") return response(args.channel, chatId, propertyReportReply((env as typeof env & Record<string, string | undefined>).APP_BASE_URL, parsed.value))

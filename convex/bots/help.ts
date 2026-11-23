@@ -30,6 +30,10 @@ export const buildWelcomeMessage = (channel: BotChannel) => channel === "telegra
 
 export const buildChatIdMessage = (chatId: string) => `🔑 <b>Chat ID Telegram</b>\n\n<code>${escapeHtml(chatId)}</code>\n\n<i>Hubungkan Chat ID ini di dashboard agar notifikasi BotKos terkirim ke akun Anda.</i>`
 
+export const buildWhatsAppConnectMessage = (chatId: string, isLinked: boolean) => isLinked
+  ? `✅ *WhatsApp Anda Sudah Terhubung ke BotKos*\n\nNomor \`${chatId}\` sudah aktif menerima notifikasi pembayaran dan pengingat dari BotKos, serta jendela chat 24 jam WhatsApp Anda telah diperbarui.\n\n_Ketik_ \`/status\` _untuk melihat ringkasan kos atau_ \`/help\` _untuk melihat daftar command._`
+  : `👋 *Halo! Selamat datang di BotKos*\n\nPercakapan WhatsApp dengan BotKos sudah aktif. Untuk menyelesaikan koneksi, salin dan masukkan nomor WhatsApp berikut di *Dashboard → Pengaturan*:\n\n\`${chatId}\`\n\nSetelah klik *Hubungkan WhatsApp*, notifikasi pembayaran dan pengingat akan otomatis dikirim ke chat ini.\n\n_Ketik_ \`/help\` _untuk melihat daftar command._`
+
 export const buildUnknownCommandMessage = (channel: BotChannel) => channel === "telegram"
   ? "⚠️ <b>Command tidak dikenali</b>\n\nCommand tersebut belum tersedia.\n\n<i>Ketik /help untuk melihat daftar command.</i>"
   : "⚠️ *Pesan tidak dikenali*\n\nPesan atau command tersebut belum tersedia.\n\n_Ketik_ `/help` _untuk melihat daftar command._"
