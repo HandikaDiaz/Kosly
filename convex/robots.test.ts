@@ -9,12 +9,39 @@ describe("robots rules", () => {
     expect(robots().rules).toEqual({ userAgent: "*", disallow: "/" })
   })
 
-  test("allows public pages and blocks private/form routes in production", () => {
+  test("allows public pages and AI search crawlers while blocking private routes and Bytespider in production", () => {
     vi.stubEnv("NODE_ENV", "production")
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://example.test")
     const result = robots()
-    expect(result.rules).toMatchObject({ userAgent: "*", allow: "/" })
-    expect(result.rules).toMatchObject({ disallow: expect.arrayContaining(["/dashboard", "/admin", "/api", "/ulasan", "/penghuni", "/rapor", "/*/daftar", "/*/bayar"]) })
+    const rules = Array.isArray(result.rules) ? result.rules : [result.rules]
+
+    const wildcardRule = rules.find((rule) => rule.userAgent === "*")
+    expect(wildcardRule).toMatchObject({ userAgent: "*", allow: "/" })
+    expect(wildcardRule).toMatchObject({
+      disallow: expect.arrayContaining([
+        "/dashboard",
+        "/admin",
+        "/api",
+        "/ulasan",
+        "/penghuni",
+        "/rapor",
+        "/kos",
+        "/*/daftar",
+        "/*/bayar",
+      ]),
+    })
+
+    for (const bot of ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot", "GPTBot", "ClaudeBot", "Google-Extended"]) {
+      expect(rules.find((rule) => rule.userAgent === bot)).toMatchObject({
+        userAgent: bot,
+        allow: "/",
+      })
+    }
+
+    expect(rules.find((rule) => rule.userAgent === "Bytespider")).toEqual({
+      userAgent: "Bytespider",
+      disallow: "/",
+    })
     expect(result.sitemap).toBe("https://example.test/sitemap.xml")
   })
 })

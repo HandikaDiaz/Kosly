@@ -100,7 +100,7 @@ export function SupportCenter() {
               </Link>
             </div>
             <div className="mt-4 space-y-2">
-              {FAQ_ITEMS.map((item) => (
+              {FAQ_ITEMS.slice(0, 5).map((item) => (
                 <details key={item.question} className="group border-b border-[var(--line)] py-3.5">
                   <summary className="cursor-pointer list-none pr-6 text-sm font-semibold text-[var(--ink)] marker:hidden">
                     <div className="flex items-start justify-between gap-3">
@@ -114,6 +114,14 @@ export function SupportCenter() {
                   <p className="mt-2.5 max-w-xl text-sm leading-6 text-[var(--ink-muted)]">{item.answer}</p>
                 </details>
               ))}
+            </div>
+            <div className="mt-5">
+              <Link
+                href="/faq"
+                className="button-secondary inline-flex items-center gap-1.5 text-xs font-semibold"
+              >
+                Lihat semua {FAQ_ITEMS.length} pertanyaan di halaman FAQ →
+              </Link>
             </div>
           </section>
 

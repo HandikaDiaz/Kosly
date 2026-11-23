@@ -51,7 +51,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: "Pendaftaran & Booking",
     question: "Bagaimana cara calon penyewa mendaftar?",
     answer:
-      "Pemilik membagikan satu link unik (botkos.id/[nama-kos]/daftar). Calon penyewa mengisi data diri, memilih kamar, lalu mengunggah bukti pembayaran (DP atau lunas).",
+      "Pemilik membagikan satu link unik (botkos.online/[nama-kos]/daftar). Calon penyewa mengisi data diri, memilih kamar, lalu mengunggah bukti pembayaran (DP atau lunas).",
   },
   {
     category: "Pendaftaran & Booking",
@@ -91,25 +91,25 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: "Langganan & Harga",
     question: "Apakah ada aplikasi manajemen kos yang gratis?",
     answer:
-      "Ya! BotKos menyediakan paket Gratis (Free Tier) permanen untuk kos dengan 1-5 kamar tanpa biaya bulanan dan tanpa perlu kartu kredit. Anda langsung mendapatkan dashboard kamar, link pendaftaran penyewa, dan integrasi bot WhatsApp & Telegram.",
+      "Ya! Saat ini seluruh fitur BotKos terbuka gratis penuh tanpa batas jumlah kamar dan tanpa kartu kredit selama masa uji coba awal. Anda langsung mendapatkan dashboard kamar real-time, link pendaftaran penyewa, laporan bulanan, dan integrasi bot WhatsApp & Telegram.",
   },
   {
     category: "Langganan & Harga",
     question: "Berapa harga BotKos?",
     answer:
-      "Gratis untuk 1-5 kamar. Tier berbayar mulai dari Rp59.000/bulan untuk 6-20 kamar, naik bertahap sesuai jumlah kamar yang dikelola. Lihat halaman Harga untuk rincian lengkap.",
+      "Saat ini BotKos dapat digunakan 100% gratis tanpa batas kamar selama masa akses awal agar pemilik kos dapat langsung merasakan manfaatnya. Fitur paket berbayar sedang dinonaktifkan dan kami tidak akan pernah menagih Anda secara otomatis tanpa persetujuan.",
   },
   {
     category: "Langganan & Harga",
-    question: "Bagaimana cara upgrade tier?",
+    question: "Apakah nanti ada biaya tersembunyi atau penagihan otomatis?",
     answer:
-      "Sistem akan memberi tahu Anda kalau jumlah kamar sudah melebihi tier aktif. Anda bisa upgrade kapan saja lewat halaman Billing, dengan transfer manual yang akan ditinjau admin kami.",
+      "Tidak ada. Anda tidak perlu memasukkan kartu kredit saat mendaftar. Jika di masa depan paket berbayar diaktifkan kembali untuk kebutuhan skala besar, kami akan menginformasikannya secara transparan jauh sebelumnya dan tidak akan pernah menagih otomatis tanpa persetujuan Anda.",
   },
   {
     category: "Langganan & Harga",
-    question: "Apakah ada komitmen tahunan?",
+    question: "Apakah ada batasan kamar selama masa gratis?",
     answer:
-      "Tidak wajib. Anda bisa mulai dari langganan bulanan, dan baru mempertimbangkan paket tahunan (dengan harga lebih hemat) setelah Anda merasa BotKos benar-benar bermanfaat.",
+      "Selama masa uji coba saat ini, tidak ada batasan jumlah kamar maupun properti. Anda dapat mengelola kos kecil maupun kos aktif dengan seluruh fitur utama BotKos secara gratis.",
   },
 
   // ── Verifikasi ───────────────────────────────────────────────────────────

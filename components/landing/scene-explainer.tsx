@@ -71,7 +71,7 @@ function SceneLinkShare({ reduced }: { reduced: boolean }) {
         transition={{ duration: reduced ? 0 : 0.5, delay: reduced ? 0 : 0.45 }}
       >
         <Link2 size={13} />
-        botkos.id/daftar/kamar-3
+        botkos.online/kos-melati/daftar
       </motion.div>
 
       {/* Tenant */}

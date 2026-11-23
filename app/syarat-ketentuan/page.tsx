@@ -16,26 +16,30 @@ import {
   Users,
 } from "lucide-react"
 import { BotKosLogo } from "@/components/botkos/botkos-logo"
+import { buildBreadcrumbJsonLd, buildPublicMetadata, serializeJsonLd } from "@/lib/seo"
 import "@/app/landing.css"
 
-export const metadata: Metadata = {
-  title: "Syarat & Ketentuan - BotKos",
+export const metadata: Metadata = buildPublicMetadata({
+  title: "Syarat & Ketentuan",
   description:
-    "Syarat & Ketentuan resmi penggunaan platform operasional kos BotKos bagi pemilik kos dan calon penyewa.",
-  alternates: { canonical: "/syarat-ketentuan" },
-  openGraph: {
-    title: "Syarat & Ketentuan - BotKos",
-    description: "Syarat & Ketentuan penggunaan platform BotKos.",
-    url: "/syarat-ketentuan",
-    siteName: "BotKos",
-    locale: "id_ID",
-    type: "website",
-  },
-}
+    "Syarat & Ketentuan resmi penggunaan platform operasional kos BotKos (botkos.online) bagi pemilik kos dan penyewa di Indonesia.",
+  path: "/syarat-ketentuan",
+})
+
+const termsBreadcrumbLd = serializeJsonLd(
+  buildBreadcrumbJsonLd([
+    { name: "Beranda", path: "/" },
+    { name: "Syarat & Ketentuan", path: "/syarat-ketentuan" },
+  ])
+)
 
 export default function TermsCanonicalPage() {
   return (
     <main className="lp-root min-h-svh px-5 py-8 text-[var(--ink)] sm:px-8 sm:py-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: termsBreadcrumbLd }}
+      />
       <div className="relative mx-auto max-w-4xl">
         {/* Subtle decorative background blobs */}
         <div className="lp-blob lp-blob-gold -top-32 -left-32 h-[26rem] w-[26rem] pointer-events-none" />

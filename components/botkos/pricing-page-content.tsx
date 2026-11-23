@@ -7,17 +7,13 @@ import { api } from "@/convex/_generated/api"
 import { BotKosLogo } from "@/components/botkos/botkos-logo"
 import { TierComparisonTable } from "@/components/kosly/tier-comparison-table"
 
-export function PricingPageContent() {
+export function PricingPageContent({
+  initialPricingEnabled = false,
+}: {
+  initialPricingEnabled?: boolean
+}) {
   const settings = useQuery(api.appSettings.getPublicSettings)
-  const pricingEnabled = settings?.pricingEnabled ?? false
-
-  if (settings === undefined) {
-    return (
-      <div className="relative z-10 mx-auto mt-20 max-w-2xl text-center text-sm text-[var(--ink-muted)]">
-        Memuat…
-      </div>
-    )
-  }
+  const pricingEnabled = settings?.pricingEnabled ?? initialPricingEnabled
 
   if (!pricingEnabled) {
     return (

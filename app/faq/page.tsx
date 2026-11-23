@@ -74,7 +74,7 @@ export default function FaqPage() {
             Pertanyaan yang Sering Diajukan
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--ink-muted)] sm:text-base">
-            Temukan jawaban lengkap seputar aplikasi manajemen kos BotKos: cara mengelola kamar dan penyewa, pengingat tagihan otomatis via WhatsApp &amp; Telegram, pendaftaran kamar online, dan paket langganan.
+            Temukan jawaban lengkap seputar aplikasi manajemen kos BotKos: cara mengelola kamar dan penyewa, pengingat tagihan otomatis via WhatsApp &amp; Telegram, pendaftaran kamar online, dan akses gratis.
           </p>
         </header>
 
@@ -176,9 +176,9 @@ export default function FaqPage() {
                 <Sparkles size={14} />
                 Butuh Bantuan Khusus?
               </div>
-              <h3 className="text-lg font-bold text-[var(--ink)] sm:text-xl">
+              <h2 className="text-lg font-bold text-[var(--ink)] sm:text-xl">
                 Belum menemukan jawaban yang Anda cari?
-              </h3>
+              </h2>
               <p className="text-xs text-[var(--ink-muted)] sm:text-sm">
                 Ajukan tiket bantuan langsung ke tim admin BotKos. Kami siap membantu Anda.
               </p>

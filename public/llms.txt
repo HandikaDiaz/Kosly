@@ -1,0 +1,30 @@
+# BotKos
+
+> BotKos (botkos.online) adalah aplikasi manajemen kamar dan penyewa kos Indonesia dengan dashboard real-time dan pengingat tagihan otomatis via WhatsApp dan Telegram, tanpa penyewa perlu install aplikasi.
+
+## Halaman Utama
+
+- [Beranda BotKos](https://botkos.online): Ringkasan fitur manajemen kamar kos, cara kerja link pendaftaran penyewa, bot pengingat tagihan WhatsApp & Telegram, serta perbandingan BotKos dengan pencatatan Excel.
+- [Akses Gratis & Info Paket](https://botkos.online/harga): Informasi akses uji coba gratis penuh tanpa batas kamar selama masa akses awal BotKos untuk pemilik kos Indonesia.
+- [Tanya Jawab (FAQ)](https://botkos.online/faq): Jawaban lengkap seputar cara kerja BotKos, pendaftaran penyewa, pembayaran DP/lunas, verifikasi bukti transfer, keamanan data, dan perintah bot Telegram/WhatsApp.
+- [Pusat Bantuan](https://botkos.online/bantuan): Ringkasan bantuan cepat dan formulir tiket dukungan untuk pemilik kos maupun pengguna umum.
+
+## Legal & Privasi
+
+- [Kebijakan Privasi](https://botkos.online/kebijakan-privasi): Kebijakan perlindungan data pribadi BotKos sesuai UU PDP Indonesia No. 27 Tahun 2022 dan Kebijakan Data Pengguna Layanan Google API.
+- [Syarat & Ketentuan](https://botkos.online/syarat-ketentuan): Ketentuan resmi penggunaan platform BotKos, peran BotKos sebagai alat operasional (bukan PJP), dan tanggung jawab pemilik serta penyewa.
+
+## Fakta Utama
+
+- Nama Resmi: BotKos (alias proyek: Kosly)
+- Domain Resmi: https://botkos.online
+- Target Pengguna: Pemilik kos skala kecil hingga menengah di Indonesia (5 hingga 50+ kamar)
+- Kanal Otomatisasi: Web Dashboard, WhatsApp Cloud API resmi Meta, dan Telegram Bot API resmi
+- Keunggulan Utama: Penyewa tidak perlu mengunduh aplikasi atau membuat akun untuk mendaftar kamar, menerima pengingat jatuh tempo, dan mengunggah bukti pembayaran
+- Status Akses & Harga: Saat ini seluruh fitur BotKos dibuka gratis penuh tanpa batas kamar dan tanpa kartu kredit selama masa uji coba awal (fitur paket berbayar dinonaktifkan sementara)
+
+## Kontak
+
+- Website: https://botkos.online
+- Email Dukungan: support@botkos.online
+- Pusat Bantuan: https://botkos.online/bantuan

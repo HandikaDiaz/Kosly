@@ -13,27 +13,30 @@ import {
   UserCheck,
 } from "lucide-react"
 import { BotKosLogo } from "@/components/botkos/botkos-logo"
+import { buildBreadcrumbJsonLd, buildPublicMetadata, serializeJsonLd } from "@/lib/seo"
 import "@/app/landing.css"
 
-export const metadata: Metadata = {
-  title: "Kebijakan Privasi - BotKos",
+export const metadata: Metadata = buildPublicMetadata({
+  title: "Kebijakan Privasi",
   description:
-    "Kebijakan Privasi resmi BotKos. Pelajari bagaimana kami mengumpulkan, menggunakan, menyimpan, dan melindungi data pemilik kos dan penyewa sesuai regulasi UU PDP dan standar Google.",
-  alternates: { canonical: "/kebijakan-privasi" },
-  openGraph: {
-    title: "Kebijakan Privasi - BotKos",
-    description:
-      "Kebijakan Privasi resmi BotKos mengenai perlindungan data pribadi pengguna, integrasi Google OAuth, dan bot WhatsApp/Telegram.",
-    url: "/kebijakan-privasi",
-    siteName: "BotKos",
-    locale: "id_ID",
-    type: "website",
-  },
-}
+    "Kebijakan Privasi resmi BotKos. Pelajari cara kami mengumpulkan, melindungi, dan memproses data pemilik kos dan penyewa sesuai UU PDP & Google API.",
+  path: "/kebijakan-privasi",
+})
+
+const privacyBreadcrumbLd = serializeJsonLd(
+  buildBreadcrumbJsonLd([
+    { name: "Beranda", path: "/" },
+    { name: "Kebijakan Privasi", path: "/kebijakan-privasi" },
+  ])
+)
 
 export default function PrivacyCanonicalPage() {
   return (
     <main className="lp-root min-h-svh px-5 py-8 text-[var(--ink)] sm:px-8 sm:py-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: privacyBreadcrumbLd }}
+      />
       <div className="relative mx-auto max-w-4xl">
         {/* Subtle decorative background blobs */}
         <div className="lp-blob lp-blob-gold -top-32 -left-32 h-[26rem] w-[26rem] pointer-events-none" />
