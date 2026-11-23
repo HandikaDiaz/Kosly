@@ -67,7 +67,7 @@
 .lp-mobile-link:hover { color: #9F722A; background: rgba(178,130,54,0.07); }
 .lp-mobile-start { width: 100%; justify-content: center; margin-top: 0.35rem; }
 @media (max-width: 768px) {
-  .lp-nav-cta { display: none; }
+  .lp-nav-actions .lp-nav-cta { display: none; }
   .lp-menu-button, .lp-mobile-menu { display: flex; }
   .lp-mobile-menu { flex-direction: column; }
 }
