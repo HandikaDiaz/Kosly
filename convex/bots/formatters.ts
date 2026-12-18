@@ -72,6 +72,8 @@ export const buildStatusMessage = (
         `🔑 Ada yang perlu Anda tinjau di ${propName}`,
         `🔑 Satu hal menunggu keputusan Anda di ${propName}`,
         `🔑 ${propName} butuh sedikit perhatian Anda hari ini`,
+        `🔑 Pembaruan terkini dari ${propName} — ada pembayaran masuk`,
+        `🔑 Halo Bapak/Ibu, berikut status terbaru untuk ${propName}`,
       ]
       const header = pickFromPool(openings, seed)
 
@@ -93,6 +95,8 @@ export const buildStatusMessage = (
         `🔑 ${propName} — ${p.vacantCount} kamar sedang kosong`,
         `🔑 Ada ${p.vacantCount} kamar kosong yang siap disewakan di ${propName}`,
         `🔑 Peluang pendapatan: ${p.vacantCount} kamar kosong di ${propName}`,
+        `🔑 Status ${propName}: ${p.vacantCount} unit siap menerima penghuni baru`,
+        `🔑 Ringkasan ${propName} hari ini — ${p.vacantCount} kamar tersedia`,
       ]
       const header = pickFromPool(openings, seed)
 
@@ -106,6 +110,8 @@ export const buildStatusMessage = (
       `🔑 ${propName} dalam kondisi baik`,
       `🔑 Tidak ada yang perlu dikhawatirkan di ${propName} hari ini`,
       `🔑 ${propName} berjalan mulus — semua kamar terisi`,
+      `🔑 Kabar baik! Operasional ${propName} terpantau rapi & penuh`,
+      `🔑 Semua terkendali di ${propName} — okupansi 100% terisi`,
     ]
     const header = pickFromPool(openings, seed)
 

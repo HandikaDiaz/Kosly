@@ -30,7 +30,8 @@ http.route({
         console.error("Failed to answer telegram callback")
       }
     }
-    if (result.status === "query") await ctx.runAction(internal.bots.queryDelivery.sendResponse, { channel: result.channel, chatId: result.chatId, ownerId: result.ownerId, query: result.query })
+    if (result.status === "query") await ctx.runAction(internal.bots.queryDelivery.sendResponse, { channel: result.channel, chatId: result.chatId, ownerId: result.ownerId, query: result.query, userText: result.userText })
+    if (result.status === "natural_chat") await ctx.runAction(internal.bots.queryDelivery.handleNaturalOwnerChat, { channel: result.channel, chatId: result.chatId, ownerId: result.ownerId, text: result.text })
     if (result.status === "response") await ctx.runAction(internal.bots.queryDelivery.sendTextResponse, { channel: result.channel, chatId: result.chatId, text: result.text, replyMarkup: result.replyMarkup })
     if (result.status === "search") { const found = result.kind === "cari" ? await ctx.runAction(internal.kosSearchActions.handleCariCommand, { channel: result.channel, senderKey: result.senderKey, text: result.text, location: result.location }) : result.kind === "detail" ? await ctx.runAction(internal.kosSearchActions.handleDetailCommand, { channel: result.channel, senderKey: result.senderKey, arg: result.arg ?? "" }) : await ctx.runAction(internal.kosSearchActions.handleKosDeepLink, { channel: result.channel, senderKey: result.senderKey, slug: result.arg ?? "" }); await ctx.runAction(internal.bots.queryDelivery.sendTextResponse, { channel: result.channel, chatId: result.chatId, text: found.text }) }
     if (result.status === "tenant_payment_receipt") await ctx.runAction(internal.bots.queryDelivery.sendImageResponse, { channel: result.channel, chatId: result.chatId, text: result.text, imageUrl: result.imageUrl })
@@ -71,7 +72,8 @@ http.route({
     }
     if (event.senderPhone) await ctx.runMutation(internal.whatsappState.recordInbound, { phone: event.senderPhone, at: Date.now() })
     const result = await ctx.runMutation(internal.bots.processor.processEvent, event)
-    if (result.status === "query") await ctx.runAction(internal.bots.queryDelivery.sendResponse, { channel: result.channel, chatId: result.chatId, ownerId: result.ownerId, query: result.query })
+    if (result.status === "query") await ctx.runAction(internal.bots.queryDelivery.sendResponse, { channel: result.channel, chatId: result.chatId, ownerId: result.ownerId, query: result.query, userText: result.userText })
+    if (result.status === "natural_chat") await ctx.runAction(internal.bots.queryDelivery.handleNaturalOwnerChat, { channel: result.channel, chatId: result.chatId, ownerId: result.ownerId, text: result.text })
     if (result.status === "response") await ctx.runAction(internal.bots.queryDelivery.sendTextResponse, { channel: result.channel, chatId: result.chatId, text: result.text, replyMarkup: result.replyMarkup })
     if (result.status === "search") { const found = result.kind === "cari" ? await ctx.runAction(internal.kosSearchActions.handleCariCommand, { channel: result.channel, senderKey: result.senderKey, text: result.text, location: result.location }) : result.kind === "detail" ? await ctx.runAction(internal.kosSearchActions.handleDetailCommand, { channel: result.channel, senderKey: result.senderKey, arg: result.arg ?? "" }) : await ctx.runAction(internal.kosSearchActions.handleKosDeepLink, { channel: result.channel, senderKey: result.senderKey, slug: result.arg ?? "" }); await ctx.runAction(internal.bots.queryDelivery.sendTextResponse, { channel: result.channel, chatId: result.chatId, text: found.text }) }
     if (result.status === "tenant_payment_receipt") await ctx.runAction(internal.bots.queryDelivery.sendImageResponse, { channel: result.channel, chatId: result.chatId, text: result.text, imageUrl: result.imageUrl })

@@ -8,12 +8,17 @@ import { sendTelegramText } from "./telegram"
 import { sendWhatsAppImage, sendWhatsAppText } from "./whatsapp"
 import type { TelegramReplyMarkup } from "./telegram"
 import { resolveTenantReplyRoute } from "../lib/applicationReply"
+import { classifyAndDraftOwnerReply, personalizeQueryOutput } from "./aiAssistant"
+import { buildHelpMessage, buildUnknownCommandMessage } from "./help"
 
 const botEnv = env as typeof env & Record<string, string | undefined>
 const markdownToTelegramHtml = (text: string) => text
   .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
   .replace(/_([^_\n]+)_/g, "<i>$1</i>")
   .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+
+const escapeTelegramHtml = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 
 export const sendResponse = internalAction({
   args: {
@@ -22,14 +27,22 @@ export const sendResponse = internalAction({
     ownerId: v.id("owners"),
     query: v.union(v.literal("status"), v.literal("unpaid"), v.literal("vacant")),
     status: v.optional(v.literal("query")),
+    userText: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const message = await ctx.runQuery(internal.bots.queries.getResponse, {
+    const rawMessage = await ctx.runQuery(internal.bots.queries.getResponse, {
       ownerId: args.ownerId,
       query: args.query,
       channel: args.channel,
       now: Date.now(),
     })
+    const message = await personalizeQueryOutput(
+      botEnv.GEMINI_API_KEY,
+      args.query,
+      rawMessage,
+      args.channel,
+      args.userText
+    )
     if (args.channel === "telegram") {
       const token = botEnv.TELEGRAM_BOT_TOKEN
       if (!token) throw new Error("TELEGRAM_BOT_TOKEN belum dikonfigurasi.")
@@ -39,6 +52,58 @@ export const sendResponse = internalAction({
       const phoneNumberId = botEnv.WHATSAPP_PHONE_NUMBER_ID
       if (!accessToken || !phoneNumberId) throw new Error("Kredensial WhatsApp belum dikonfigurasi.")
       await sendWhatsAppText(accessToken, phoneNumberId, args.chatId, message)
+    }
+    return null
+  },
+})
+
+export const handleNaturalOwnerChat = internalAction({
+  args: {
+    channel: v.union(v.literal("telegram"), v.literal("whatsapp")),
+    chatId: v.string(),
+    ownerId: v.id("owners"),
+    text: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const classified = await classifyAndDraftOwnerReply(botEnv.GEMINI_API_KEY, args.text)
+    let finalMessage: string
+
+    if (classified.intent === "status" || classified.intent === "unpaid" || classified.intent === "vacant") {
+      const dbMessage = await ctx.runQuery(internal.bots.queries.getResponse, {
+        ownerId: args.ownerId,
+        query: classified.intent,
+        channel: args.channel,
+        now: Date.now(),
+      })
+      const intro = classified.conversationalIntro
+        ? args.channel === "telegram"
+          ? `${escapeTelegramHtml(classified.conversationalIntro)}\n\n`
+          : `${classified.conversationalIntro}\n\n`
+        : ""
+      finalMessage = `${intro}${dbMessage}`
+    } else if (classified.intent === "help") {
+      const helpMsg = buildHelpMessage(args.channel)
+      const intro = classified.conversationalIntro
+        ? args.channel === "telegram"
+          ? `${escapeTelegramHtml(classified.conversationalIntro)}\n\n`
+          : `${classified.conversationalIntro}\n\n`
+        : ""
+      finalMessage = `${intro}${helpMsg}`
+    } else if (classified.intent === "chat") {
+      finalMessage = args.channel === "telegram" ? markdownToTelegramHtml(classified.directReply) : classified.directReply
+    } else {
+      finalMessage = buildUnknownCommandMessage(args.channel)
+    }
+
+    if (args.channel === "telegram") {
+      const token = botEnv.TELEGRAM_BOT_TOKEN
+      if (!token) throw new Error("TELEGRAM_BOT_TOKEN belum dikonfigurasi.")
+      await sendTelegramText(token, args.chatId, finalMessage, { parseMode: "HTML" })
+    } else {
+      const accessToken = botEnv.WHATSAPP_ACCESS_TOKEN
+      const phoneNumberId = botEnv.WHATSAPP_PHONE_NUMBER_ID
+      if (!accessToken || !phoneNumberId) throw new Error("Kredensial WhatsApp belum dikonfigurasi.")
+      await sendWhatsAppText(accessToken, phoneNumberId, args.chatId, finalMessage)
     }
     return null
   },

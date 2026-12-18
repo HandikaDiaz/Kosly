@@ -35,7 +35,8 @@ const response = (
 type ProcessResult =
   | { status: "duplicate" | "invalid" | "silent" }
   | ReturnType<typeof response>
-  | { status: "query"; query: "status" | "unpaid" | "vacant"; ownerId: Id<"owners">; channel: "telegram" | "whatsapp"; chatId: string }
+  | { status: "query"; query: "status" | "unpaid" | "vacant"; ownerId: Id<"owners">; channel: "telegram" | "whatsapp"; chatId: string; userText?: string }
+  | { status: "natural_chat"; ownerId: Id<"owners">; channel: "telegram" | "whatsapp"; chatId: string; text: string }
   | { status: "photo"; channel: "telegram" | "whatsapp"; chatId: string; ownerId: Id<"owners">; sessionId: Id<"bot_sessions">; photoFileId?: string; photoMediaId?: string }
   | { status: "room_photo"; channel: "telegram" | "whatsapp"; chatId: string; ownerId: Id<"owners">; stateId: Id<"bot_conversation_state">; photoFileId?: string; photoMediaId?: string }
   | { status: "search"; kind: "cari" | "detail" | "deep_link"; channel: "telegram" | "whatsapp"; chatId: string; senderKey: string; text: string; arg?: string; location?: { latitude: number; longitude: number } }
@@ -420,7 +421,7 @@ export const processEvent = internalMutation({
     }
 
     const query = parseQueryCommand(args.text ?? "")
-    if (query === "status" || query === "unpaid" || query === "vacant") return { status: "query" as const, query, ownerId: link.ownerId, channel: args.channel, chatId }
+    if (query === "status" || query === "unpaid" || query === "vacant") return { status: "query" as const, query, ownerId: link.ownerId, channel: args.channel, chatId, userText: args.text }
     if (parsed.kind === "subscription") {
       if (!(await isPricingEnabled(ctx))) {
         return response(args.channel, chatId, "🔑 *Akses Uji Coba Gratis*\n\nSemua fitur dan command BotKos saat ini terbuka penuh tanpa batasan tier atau jumlah kamar.")
@@ -473,6 +474,9 @@ export const processEvent = internalMutation({
       return response(args.channel, chatId, parsed.kind === "confirm"
         ? `✅ *Pembayaran dikonfirmasi*\n\n${common}\n\n_Tenant sudah menerima notifikasi WhatsApp._`
         : `❌ *Pembayaran ditolak*\n\n${common}\nAlasan: ${displayValue(args.channel, parsed.reason ?? "Bukti belum dapat diverifikasi.")}\n\n_Tenant sudah menerima notifikasi WhatsApp._`)
+    }
+    if (incomingText && !incomingText.startsWith("/")) {
+      return { status: "natural_chat" as const, ownerId: link.ownerId, channel: args.channel, chatId, text: incomingText }
     }
     return response(args.channel, chatId, buildUnknownCommandMessage(args.channel))
   },

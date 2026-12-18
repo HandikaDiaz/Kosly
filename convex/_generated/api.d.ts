@@ -15,6 +15,7 @@ import type * as applications from "../applications.js";
 import type * as auth from "../auth.js";
 import type * as bookings from "../bookings.js";
 import type * as botLinks from "../botLinks.js";
+import type * as bots_aiAssistant from "../bots/aiAssistant.js";
 import type * as bots_commandRegistration from "../bots/commandRegistration.js";
 import type * as bots_commands from "../bots/commands.js";
 import type * as bots_delivery from "../bots/delivery.js";
@@ -107,6 +108,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   bookings: typeof bookings;
   botLinks: typeof botLinks;
+  "bots/aiAssistant": typeof bots_aiAssistant;
   "bots/commandRegistration": typeof bots_commandRegistration;
   "bots/commands": typeof bots_commands;
   "bots/delivery": typeof bots_delivery;
