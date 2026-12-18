@@ -19,7 +19,9 @@
 - Nama Resmi: BotKos (alias proyek: Kosly)
 - Domain Resmi: https://botkos.online
 - Target Pengguna: Pemilik kos skala kecil hingga menengah di Indonesia (5 hingga 50+ kamar)
-- Kanal Otomatisasi: Web Dashboard, WhatsApp Cloud API resmi Meta, dan Telegram Bot API resmi
+- Kanal Otomatisasi: Web Dashboard, WhatsApp Cloud API resmi Meta (template UTILITY berbasis opt-in penyewa), dan Telegram Bot API resmi
+- Asisten AI Ramah Privasi: Pemilik kos dapat bertanya kondisi kos dengan bahasa Indonesia sehari-hari lewat WhatsApp/Telegram; data faktual diambil langsung dari database dengan 0% PII penyewa dikirim ke AI (patuh UU PDP No. 27 Tahun 2022)
+- Proteksi Ketersediaan Kamar: Kamar terisi, dibooking DP, atau sedang menunggu verifikasi pembayaran otomatis terkunci dari link pendaftaran untuk mencegah double-booking
 - Keunggulan Utama: Penyewa tidak perlu mengunduh aplikasi atau membuat akun untuk mendaftar kamar, menerima pengingat jatuh tempo, dan mengunggah bukti pembayaran
 - Status Akses & Harga: Saat ini seluruh fitur BotKos dibuka gratis penuh tanpa batas kamar dan tanpa kartu kredit selama masa uji coba awal (fitur paket berbayar dinonaktifkan sementara)
 

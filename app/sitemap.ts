@@ -4,7 +4,7 @@ import { getSiteUrl } from "../lib/siteUrl"
 export const revalidate = 3600 // Cache sitemap at CDN / ISR for 1 hour
 
 // Update these dates whenever core public pages receive substantive content changes.
-const SITE_LAST_MODIFIED = new Date("2026-11-23T00:00:00.000Z")
+const SITE_LAST_MODIFIED = new Date("2026-12-18T00:00:00.000Z")
 const LEGAL_LAST_MODIFIED = new Date("2026-10-29T00:00:00.000Z")
 
 export default function sitemap(): MetadataRoute.Sitemap {
