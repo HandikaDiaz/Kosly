@@ -79,6 +79,16 @@ export const updateRoomForOwnerInContext = async (ctx: MutationCtx, ownerId: Id<
   if (!room) throw new Error("Kamar tidak ditemukan.")
   await assertOwnerProperty(ctx, ownerId, room.propertyId)
   if (!args.roomNumber.trim() || args.monthlyRent <= 0) throw new Error("Data kamar belum valid.")
+  if (args.status === "available" && room.status !== "available") {
+    const tenants = await ctx.db.query("tenants").withIndex("by_room", (q) => q.eq("roomId", room._id)).take(50)
+    if (tenants.some((tenant) => tenant.status === "active")) {
+      throw new Error("Kamar masih memiliki penghuni aktif. Kosongkan penghuni terlebih dahulu sebelum mengubah status ke Tersedia.")
+    }
+    const bookings = await ctx.db.query("bookings").withIndex("by_room_and_status", (q) => q.eq("roomId", room._id)).take(50)
+    if (bookings.some((booking) => booking.status === "pending" || booking.status === "locked")) {
+      throw new Error("Kamar masih memiliki booking berjalan. Selesaikan atau batalkan booking terlebih dahulu.")
+    }
+  }
   await ctx.db.patch("rooms", room._id, {
     roomNumber: args.roomNumber.trim(),
     monthlyRent: args.monthlyRent,

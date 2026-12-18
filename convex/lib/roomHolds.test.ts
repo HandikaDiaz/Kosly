@@ -4,16 +4,30 @@ import { getRoomHoldBlockers } from "./roomHolds"
 
 const roomId = "room-1" as Id<"rooms">
 
-const makeContext = (room: Record<string, unknown>, bookings: Record<string, unknown>[], applications: Record<string, unknown>[]) => ({
+const makeContext = (
+  room: Record<string, unknown>,
+  bookings: Record<string, unknown>[],
+  applications: Record<string, unknown>[],
+  tenants: Record<string, unknown>[] = [],
+  payments: Record<string, unknown>[] = []
+) => ({
   db: {
     get: async (table: string, id: string) => {
       if (table === "rooms") return room._id === id ? room : null
       if (table === "bookings") return bookings.find((row) => row._id === id) ?? null
       if (table === "rentalApplications") return applications.find((row) => row._id === id) ?? null
+      if (table === "tenants") return tenants.find((row) => row._id === id) ?? null
       return null
     },
     query: (table: string) => ({
-      withIndex: () => ({ take: async () => table === "bookings" ? bookings : applications }),
+      withIndex: () => ({
+        take: async () => {
+          if (table === "bookings") return bookings
+          if (table === "tenants") return tenants
+          if (table === "payments") return payments
+          return applications
+        },
+      }),
     }),
   },
 }) as unknown as Parameters<typeof getRoomHoldBlockers>[0]
@@ -35,5 +49,44 @@ describe("room hold blockers", () => {
   test("blocks unavailable and inactive rooms", async () => {
     const blockers = await getRoomHoldBlockers(makeContext({ _id: roomId, status: "occupied", isActive: false }, [], []), roomId, 1_000)
     expect(blockers).toEqual([{ kind: "room", roomId }])
+  })
+
+  test("blocks available room that still has an active tenant", async () => {
+    const blockers = await getRoomHoldBlockers(
+      makeContext({ _id: roomId, status: "available", isActive: true }, [], [], [{ _id: "tenant-1", roomId, status: "active" }]),
+      roomId,
+      1_000
+    )
+    expect(blockers).toEqual([{ kind: "tenant", roomId, tenantId: "tenant-1", tenantStatus: "active" }])
+  })
+
+  test("blocks available room that has a pending tenant with pending_review payment", async () => {
+    const blockers = await getRoomHoldBlockers(
+      makeContext(
+        { _id: roomId, status: "available", isActive: true },
+        [],
+        [],
+        [{ _id: "tenant-2", roomId, status: "pending" }],
+        [{ _id: "pay-1", tenantId: "tenant-2", status: "pending_review" }]
+      ),
+      roomId,
+      1_000
+    )
+    expect(blockers).toEqual([{ kind: "tenant", roomId, tenantId: "tenant-2", tenantStatus: "pending" }])
+  })
+
+  test("does not block room when pending tenant only has rejected payment", async () => {
+    const blockers = await getRoomHoldBlockers(
+      makeContext(
+        { _id: roomId, status: "available", isActive: true },
+        [],
+        [],
+        [{ _id: "tenant-3", roomId, status: "pending" }],
+        [{ _id: "pay-2", tenantId: "tenant-3", status: "rejected" }]
+      ),
+      roomId,
+      1_000
+    )
+    expect(blockers).toEqual([])
   })
 })

@@ -47,8 +47,23 @@ export const rejectPaymentForOwner = async (ctx: MutationCtx, paymentId: Id<"pay
   if (payment.status !== "pending_review") throw new Error("Pembayaran ini sudah diputuskan.")
   const property = await ctx.db.get("properties", payment.propertyId)
   if (!property || property.ownerId !== ownerId) throw new Error("Akses pembayaran ditolak.")
-  await ctx.db.patch("payments", payment._id, { status: "rejected", reviewerOwnerId: ownerId, reviewedAt: Date.now(), rejectionReason: reason.trim() || "Bukti belum dapat diverifikasi." })
-  if (payment.bookingId) await syncApplicationFromBooking(ctx, payment.bookingId, "payment_rejected")
+  const now = Date.now()
+  await ctx.db.patch("payments", payment._id, { status: "rejected", reviewerOwnerId: ownerId, reviewedAt: now, rejectionReason: reason.trim() || "Bukti belum dapat diverifikasi." })
+  if (payment.bookingId) {
+    const booking = await ctx.db.get("bookings", payment.bookingId)
+    if (booking && booking.status === "pending") {
+      await ctx.db.patch("bookings", booking._id, { status: "expired", expiredAt: now })
+    }
+    await syncApplicationFromBooking(ctx, payment.bookingId, "payment_rejected")
+  }
+  const tenant = await ctx.db.get("tenants", payment.tenantId)
+  if (tenant && tenant.status === "pending") {
+    const otherPayments = await ctx.db.query("payments").withIndex("by_tenant_and_paid_at", (q) => q.eq("tenantId", tenant._id)).take(20)
+    const hasRemainingActivePayment = otherPayments.some((item) => item._id !== payment._id && (item.status === "pending_review" || item.status === "confirmed"))
+    if (!hasRemainingActivePayment) {
+      await ctx.db.patch("tenants", tenant._id, { status: "inactive" })
+    }
+  }
 }
 
 export const listPendingForOwner = query({

@@ -9,6 +9,15 @@ import { api } from "@/convex/_generated/api"
 const isEntryRoute = (pathname: string) =>
   pathname === "/login"
 
+const isDashboardRoute = (pathname: string) =>
+  pathname === "/dashboard" || pathname.startsWith("/dashboard/")
+
+const isAdminRoute = (pathname: string) =>
+  pathname === "/admin" || pathname.startsWith("/admin/")
+
+const isPublicPropertyRoute = (pathname: string) =>
+  /^\/[^/]+\/(daftar|bayar)(\/|$)/.test(pathname)
+
 export function SessionRouteGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -20,12 +29,13 @@ export function SessionRouteGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isLoading || !isAuthenticated || role === undefined) return
+    if (isPublicPropertyRoute(pathname)) return
 
     const destination = role === "admin" ? "/admin" : "/dashboard"
     const shouldLeaveEntryRoute = isEntryRoute(pathname)
     const adminOnOwnerRoute =
-      role === "admin" && pathname.startsWith("/dashboard")
-    const ownerOnAdminRoute = role !== "admin" && pathname.startsWith("/admin")
+      role === "admin" && isDashboardRoute(pathname)
+    const ownerOnAdminRoute = role !== "admin" && isAdminRoute(pathname)
 
     if (shouldLeaveEntryRoute || adminOnOwnerRoute || ownerOnAdminRoute) {
       router.replace(destination)
