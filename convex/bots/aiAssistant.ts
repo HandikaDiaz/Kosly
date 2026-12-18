@@ -175,7 +175,7 @@ export const classifyAndDraftOwnerReply = async (
 
   const prompt = [
     "Kamu adalah BotKos, asisten pintar untuk pemilik kos di Indonesia.",
-    "Tugasmu: pahami pesan pemilik kos berikut dan balas HANYA dengan JSON valid satu baris tanpa markdown.",
+    "Tugasmu: pahami pesan pemilik kos berikut (termasuk jika ada salah ketik/typo pada perintah seperti /sttaatus, /blm_bayar, /kmr_kosong) dan balas HANYA dengan JSON valid satu baris tanpa markdown.",
     "Daftar intent yang tersedia:",
     '- "status": pemilik menanyakan kabar/kondisi kos, ringkasan kamar, okupansi, atau ada pembayaran menunggu verifikasi.',
     '- "unpaid": pemilik menanyakan siapa yang belum bayar, menunggak, atau telat bayar sewa.',

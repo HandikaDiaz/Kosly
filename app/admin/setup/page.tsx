@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react"
 import { useMutation, useQuery } from "convex/react"
-import { Building2, CheckCircle2, DoorOpen, Plus, Search, Trash2, Wand2 } from "lucide-react"
+import { Building2, CheckCircle2, DoorOpen, ExternalLink, Plus, Search, Trash2, Wand2 } from "lucide-react"
 import { api } from "@/convex/_generated/api"
 import type { Id } from "@/convex/_generated/dataModel"
 import { PageLoader } from "@/components/botkos/page-loader"
@@ -72,6 +72,11 @@ export default function AdminSetupPage() {
     }
     return selectedOwner.properties[0] ? String(selectedOwner.properties[0]._id) : ""
   }, [selectedOwner, selectedPropertyId])
+
+  const selectedProperty = useMemo(
+    () => selectedOwner?.properties.find((p) => String(p._id) === effectivePropertyId) ?? null,
+    [selectedOwner, effectivePropertyId]
+  )
 
   if (!owners) {
     return (
@@ -255,6 +260,23 @@ export default function AdminSetupPage() {
                 {showNewProp ? "Tutup Form Properti" : "Buat Properti Baru"}
               </button>
             </div>
+
+            {selectedProperty ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-xs">
+                <span className="truncate font-mono text-[var(--wood)]">
+                  /{selectedProperty.slug}/daftar
+                </span>
+                <a
+                  href={`/${selectedProperty.slug}/daftar`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-[var(--wood)] hover:underline"
+                >
+                  <ExternalLink size={13} />
+                  <span>Buka Link Daftar</span>
+                </a>
+              </div>
+            ) : null}
 
             {showNewProp ? (
               <form onSubmit={(e) => void handleCreateProperty(e)} className="mt-3 grid gap-3 border-t border-[var(--line)] pt-4 sm:grid-cols-3">

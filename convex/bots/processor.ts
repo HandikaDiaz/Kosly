@@ -475,7 +475,7 @@ export const processEvent = internalMutation({
         ? `✅ *Pembayaran dikonfirmasi*\n\n${common}\n\n_Tenant sudah menerima notifikasi WhatsApp._`
         : `❌ *Pembayaran ditolak*\n\n${common}\nAlasan: ${displayValue(args.channel, parsed.reason ?? "Bukti belum dapat diverifikasi.")}\n\n_Tenant sudah menerima notifikasi WhatsApp._`)
     }
-    if (incomingText && !incomingText.startsWith("/")) {
+    if (incomingText) {
       return { status: "natural_chat" as const, ownerId: link.ownerId, channel: args.channel, chatId, text: incomingText }
     }
     return response(args.channel, chatId, buildUnknownCommandMessage(args.channel))

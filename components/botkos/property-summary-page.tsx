@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Copy,
   DoorOpen,
+  ExternalLink,
   FileText,
   Share2,
   Sparkles,
@@ -219,11 +220,23 @@ export function PropertySummaryPage() {
               <span className="block truncate">{registrationUrl}</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+            <div className="flex flex-wrap gap-2 sm:shrink-0">
+              {registrationUrl ? (
+                <a
+                  href={registrationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="button-primary inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
+                >
+                  <ExternalLink size={14} />
+                  <span>Buka Link</span>
+                </a>
+              ) : null}
+
               <button
                 type="button"
                 onClick={() => void copy()}
-                className="button-secondary inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
+                className="button-secondary inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold"
               >
                 {copied ? (
                   <>
