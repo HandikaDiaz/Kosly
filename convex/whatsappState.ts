@@ -1,6 +1,7 @@
 import { internalMutation, internalQuery } from "./_generated/server"
 import { v } from "convex/values"
 import { hashToken } from "./lib/reviewRules"
+import { normalizeIndonesianPhone } from "./lib/tenantIdentity"
 
 export const getWindow = internalQuery({
   args: { phoneHash: v.string() },
@@ -9,16 +10,32 @@ export const getWindow = internalQuery({
 
 export const hasDeliveryAttempt = internalQuery({
   args: { kind: v.string(), idempotencyKey: v.string() },
-  handler: async (ctx, args) => Boolean(await ctx.db.query("waDeliveryLog").withIndex("by_kind_and_idempotency", (q) => q.eq("kind", args.kind).eq("idempotencyKey", args.idempotencyKey)).take(1)),
+  handler: async (ctx, args) =>
+    (await ctx.db.query("waDeliveryLog").withIndex("by_kind_and_idempotency", (q) => q.eq("kind", args.kind).eq("idempotencyKey", args.idempotencyKey)).take(1)).length > 0,
 })
 
 export const recordInbound = internalMutation({
   args: { phone: v.string(), at: v.number() },
   handler: async (ctx, args) => {
-    const phoneHash = await hashToken(args.phone)
+    const digits = args.phone.replace(/\D/g, "")
+    const phoneHash = await hashToken(digits || args.phone)
     const existing = await ctx.db.query("waWindows").withIndex("by_phone_hash", (q) => q.eq("phoneHash", phoneHash)).unique()
     if (existing) await ctx.db.patch("waWindows", existing._id, { lastInboundAt: args.at })
     else await ctx.db.insert("waWindows", { phoneHash, lastInboundAt: args.at })
+
+    // Record WhatsApp opt-in (tenantConfirmedAt) for any matching tenant when they message the bot
+    const normalizedPhone = normalizeIndonesianPhone(args.phone)
+    if (normalizedPhone) {
+      const matchedTenants = await ctx.db
+        .query("tenants")
+        .withIndex("by_tenant_phone_normalized", (q) => q.eq("tenantPhoneNormalized", normalizedPhone))
+        .take(20)
+      for (const tenant of matchedTenants) {
+        if (!tenant.tenantConfirmedAt) {
+          await ctx.db.patch("tenants", tenant._id, { tenantConfirmedAt: args.at })
+        }
+      }
+    }
     return null
   },
 })

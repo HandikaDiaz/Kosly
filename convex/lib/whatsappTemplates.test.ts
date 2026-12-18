@@ -34,4 +34,60 @@ describe("WhatsApp template registry", () => {
       ],
     })
   })
+
+  test("builds bukti_bayar_diterima payload with image header and 4 body params", () => {
+    expect(
+      buildTemplatePayload(
+        "tenant_payment_received",
+        { nama: "Budi", kos: "Kos Melati", kamar: "101", nominal: "Rp 1.500.000" },
+        undefined,
+        "https://cdn.example.com/proof.jpg"
+      )
+    ).toEqual({
+      name: "bukti_bayar_diterima",
+      language: { code: "id" },
+      components: [
+        { type: "header", parameters: [{ type: "image", image: { link: "https://cdn.example.com/proof.jpg" } }] },
+        {
+          type: "body",
+          parameters: [
+            { type: "text", text: "Budi" },
+            { type: "text", text: "Kos Melati" },
+            { type: "text", text: "101" },
+            { type: "text", text: "Rp 1.500.000" },
+          ],
+        },
+      ],
+    })
+    expect(() =>
+      buildTemplatePayload("tenant_payment_received", { nama: "Budi", kos: "Kos Melati", kamar: "101", nominal: "Rp 1.500.000" })
+    ).toThrow("Header gambar")
+  })
+
+  test("builds pengingat_sewa payload with 5 body params", () => {
+    expect(
+      buildTemplatePayload("tenant_rent_reminder", {
+        nama: "Rina",
+        kos: "Kos Melati",
+        kamar: "101",
+        nominal: "Rp 1.500.000",
+        jatuhTempo: "17 Desember 2026",
+      })
+    ).toEqual({
+      name: "pengingat_sewa",
+      language: { code: "id" },
+      components: [
+        {
+          type: "body",
+          parameters: [
+            { type: "text", text: "Rina" },
+            { type: "text", text: "Kos Melati" },
+            { type: "text", text: "101" },
+            { type: "text", text: "Rp 1.500.000" },
+            { type: "text", text: "17 Desember 2026" },
+          ],
+        },
+      ],
+    })
+  })
 })

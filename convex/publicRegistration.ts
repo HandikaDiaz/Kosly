@@ -56,7 +56,7 @@ export const recordRegistrationHintLookup = mutation({
 })
 
 export const createSubmission = mutation({
-  args: { slug: v.string(), roomId: v.id("rooms"), name: v.string(), phone: v.string(), startedAt: v.number(), dueDate: v.number(), amount: v.number(), paymentType: v.optional(v.union(v.literal("dp"), v.literal("full"))), deadlineAt: v.optional(v.number()), proofStorageId: v.id("_storage"), applicationCode: v.optional(v.string()) },
+  args: { slug: v.string(), roomId: v.id("rooms"), name: v.string(), phone: v.string(), startedAt: v.number(), dueDate: v.number(), amount: v.number(), paymentType: v.optional(v.union(v.literal("dp"), v.literal("full"))), deadlineAt: v.optional(v.number()), proofStorageId: v.id("_storage"), applicationCode: v.optional(v.string()), whatsappOptIn: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
     const property = await ctx.db.query("properties").withIndex("by_slug", (q) => q.eq("slug", normalizeSlug(args.slug))).unique()
     if (!property || !property.isActive) throw new Error("Link pendaftaran tidak ditemukan.")
@@ -88,7 +88,8 @@ export const createSubmission = mutation({
       await ctx.db.patch("rentalApplications", linkedApplication._id, { linkAttempts: Math.min(MAX_LINK_ATTEMPTS_PER_APPLICATION, attempts) })
       throw new Error("Kamar ini sedang tidak tersedia.")
     }
-    const tenantId = await ctx.db.insert("tenants", { propertyId: property._id, roomId: room._id, name, phone, ...(normalizedPhone ? { tenantPhoneNormalized: normalizedPhone } : {}), startedAt: startOfDayJakarta(args.startedAt), dueDay: dueDayFromTimestamp(args.dueDate), status: "pending", dataOrigin: "registration" })
+    const now = Date.now()
+    const tenantId = await ctx.db.insert("tenants", { propertyId: property._id, roomId: room._id, name, phone, ...(normalizedPhone ? { tenantPhoneNormalized: normalizedPhone } : {}), ...(args.whatsappOptIn ? { tenantConfirmedAt: now } : {}), startedAt: startOfDayJakarta(args.startedAt), dueDay: dueDayFromTimestamp(args.dueDate), status: "pending", dataOrigin: "registration" })
     const paymentType = args.paymentType ?? "full"
     if (paymentType === "dp" && (!args.deadlineAt || args.deadlineAt <= Date.now())) throw new Error("Batas waktu booking DP wajib di masa depan.")
     const bookingId = paymentType === "dp" ? await ctx.db.insert("bookings", { propertyId: property._id, roomId: room._id, tenantId, depositAmount: args.amount, deadlineAt: args.deadlineAt as number, status: "pending", createdAt: Date.now() }) : undefined

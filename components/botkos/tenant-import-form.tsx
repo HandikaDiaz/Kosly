@@ -29,6 +29,7 @@ export function TenantImportForm() {
   const [paidStatus, setPaidStatus] = useState<ImportPaidStatus>("unpaid_current")
   const [paidThroughPeriod, setPaidThroughPeriod] = useState("")
   const [lastPaymentAmount, setLastPaymentAmount] = useState("")
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -80,6 +81,7 @@ export function TenantImportForm() {
         paidStatus,
         paidThroughPeriod: paidStatus === "paid_ahead" ? paidThroughPeriod : undefined,
         lastPaymentAmount: lastPaymentAmount ? Number(lastPaymentAmount) : undefined,
+        whatsappOptIn: phone.trim() ? whatsappOptIn : false,
       })
       setSuccess("Data penyewa berhasil disimpan! Kamar otomatis berstatus terisi.")
     } catch (cause) {
@@ -136,6 +138,24 @@ export function TenantImportForm() {
             </span>
           ) : null}
         </label>
+
+        {phone.trim() ? (
+          <label className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-white p-3.5 text-xs leading-5 text-[var(--ink)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={whatsappOptIn}
+              onChange={(event) => setWhatsappOptIn(event.target.checked)}
+              disabled={submitting || !!success}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--line)] accent-[var(--wood)]"
+            />
+            <span>
+              <strong>Penyewa sudah setuju menerima pengingat sewa via WhatsApp.</strong>
+              <span className="mt-0.5 block text-[11px] text-[var(--ink-muted)]">
+                Pastikan penyewa telah menyetujui agar nomor bot tetap aman dari laporan spam. Jika belum dicentang, template WhatsApp otomatis baru aktif setelah penyewa menghubungi bot.
+              </span>
+            </span>
+          </label>
+        ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm font-semibold text-[var(--ink)]">

@@ -10,12 +10,15 @@ export type WhatsAppTemplateKind =
   | "tenant_application_update"
   | "tenant_hold_reminder"
   | "tenant_review_invite"
+  | "tenant_payment_received"
+  | "tenant_rent_reminder"
 
 type TemplateDefinition = {
   name: string
   language: typeof TEMPLATE_LANGUAGE
   category: "UTILITY"
   params: readonly string[]
+  headerMedia?: "image"
   fallbackText: (params: Record<string, string>) => string
 }
 
@@ -29,6 +32,8 @@ export const TEMPLATE_REGISTRY: Record<WhatsAppTemplateKind, TemplateDefinition>
   tenant_application_update: { name: "bk_tenant_application_update", language: TEMPLATE_LANGUAGE, category: "UTILITY", params: ["kode"], fallbackText: fallback("Pembaruan pengajuan sewa") },
   tenant_hold_reminder: { name: "bk_tenant_hold_reminder", language: TEMPLATE_LANGUAGE, category: "UTILITY", params: ["kode", "batasWaktu"], fallbackText: fallback("Pengingat penahanan kamar") },
   tenant_review_invite: { name: "bk_tenant_review_invite", language: TEMPLATE_LANGUAGE, category: "UTILITY", params: ["kos"], fallbackText: fallback("Undangan ulasan") },
+  tenant_payment_received: { name: "bukti_bayar_diterima", language: TEMPLATE_LANGUAGE, category: "UTILITY", headerMedia: "image", params: ["nama", "kos", "kamar", "nominal"], fallbackText: fallback("Bukti pembayaran diterima dan menunggu verifikasi pemilik kos") },
+  tenant_rent_reminder: { name: "pengingat_sewa", language: TEMPLATE_LANGUAGE, category: "UTILITY", params: ["nama", "kos", "kamar", "nominal", "jatuhTempo"], fallbackText: fallback("Pengingat jatuh tempo sewa kos") },
 }
 
 export const isWindowOpen = (lastInboundAt: number | undefined, now: number) => Boolean(lastInboundAt && now - lastInboundAt < WINDOW_MS - WINDOW_SAFETY_MS)
@@ -39,10 +44,21 @@ export const sanitizeTemplateParam = (value: string, label: string, maxLength = 
   return sanitized
 }
 
-export const buildTemplatePayload = (kind: WhatsAppTemplateKind, params: Record<string, string>, buttonParam?: string) => {
+export const buildTemplatePayload = (
+  kind: WhatsAppTemplateKind,
+  params: Record<string, string>,
+  buttonParam?: string,
+  headerImageUrl?: string
+) => {
   const definition = TEMPLATE_REGISTRY[kind]
   const body = definition.params.map((key) => ({ type: "text", text: sanitizeTemplateParam(params[key] ?? "", key, key === "kos" ? 200 : 60) }))
-  const components: Array<Record<string, unknown>> = [{ type: "body", parameters: body }]
+  const components: Array<Record<string, unknown>> = []
+  if (definition.headerMedia === "image") {
+    const cleanUrl = headerImageUrl?.trim() ?? ""
+    if (!/^https?:\/\/\S+$/i.test(cleanUrl)) throw new Error("Header gambar template wajib berupa URL yang valid.")
+    components.push({ type: "header", parameters: [{ type: "image", image: { link: cleanUrl } }] })
+  }
+  components.push({ type: "body", parameters: body })
   if (kind === "tenant_review_invite") {
     if (!buttonParam) throw new Error("Parameter tombol URL ulasan wajib diisi.")
     components.push({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: sanitizeTemplateParam(buttonParam, "token", 200) }] })

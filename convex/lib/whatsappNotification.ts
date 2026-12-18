@@ -7,6 +7,7 @@ export type WhatsAppNotificationInput = {
   fallbackText: string
   idempotencyKey: string
   buttonParam?: string
+  headerImageUrl?: string
 }
 
 export type WhatsAppNotificationResult = {
@@ -22,6 +23,7 @@ type DeliveryDeps = {
   templatesEnabled: boolean
   alreadyAttempted: boolean
   sendText: (text: string) => Promise<string | undefined>
+  sendImage?: (imageUrl: string, caption: string) => Promise<string | undefined>
   sendTemplate: (payload: Record<string, unknown>) => Promise<string | undefined>
   record: (entry: { mode: WhatsAppNotificationResult["mode"]; ok: boolean; errorCode?: string; externalMessageId?: string }) => Promise<void>
   incrementStats: (mode: "text" | "template", kind: WhatsAppTemplateKind) => Promise<void>
@@ -45,7 +47,10 @@ export const sendWhatsAppNotification = async (input: WhatsAppNotificationInput,
   }
   if (isWindowOpen(deps.lastInboundAt, deps.now)) {
     try {
-      const externalMessageId = await deps.sendText(input.fallbackText)
+      const externalMessageId =
+        input.headerImageUrl && deps.sendImage
+          ? await deps.sendImage(input.headerImageUrl, input.fallbackText)
+          : await deps.sendText(input.fallbackText)
       const result = { mode: "text" as const, ok: true }
       await deps.record({ ...result, externalMessageId })
       await deps.incrementStats("text", input.kind)
@@ -58,7 +63,7 @@ export const sendWhatsAppNotification = async (input: WhatsAppNotificationInput,
   }
   let payload: Record<string, unknown>
   try {
-    payload = buildTemplatePayload(input.kind, input.params, input.buttonParam)
+    payload = buildTemplatePayload(input.kind, input.params, input.buttonParam, input.headerImageUrl)
   } catch {
     const result = { mode: "skipped" as const, ok: false, errorCode: "parameter_tidak_valid" }
     await deps.record(result)

@@ -5,8 +5,9 @@ import { v } from "convex/values"
 import { internal } from "../_generated/api"
 import { createPaymentReference } from "./commands"
 import { sendTelegramPaymentProof, sendTelegramPaymentReview, sendTelegramText } from "./telegram"
-import { buildWhatsAppReviewMessage, sendWhatsAppImage, sendWhatsAppPaymentProof, sendWhatsAppPaymentReview, sendWhatsAppText } from "./whatsapp"
+import { buildWhatsAppReviewMessage, sendWhatsAppPaymentProof, sendWhatsAppPaymentReview, sendWhatsAppText } from "./whatsapp"
 import { propertyTabUrl } from "../lib/propertyTabs"
+import { normalizeIndonesianPhone } from "../lib/tenantIdentity"
 
 const botEnv = env as typeof env & Record<string, string | undefined>
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -52,16 +53,26 @@ export const sendTenantPaymentPendingNotice = internalAction({
   handler: async (ctx, args): Promise<{ delivered: number }> => {
     if (!botEnv.WHATSAPP_ACCESS_TOKEN || !botEnv.WHATSAPP_PHONE_NUMBER_ID) return { delivered: 0 }
     const review = await ctx.runQuery(internal.notifications.getPaymentReview, { paymentId: args.paymentId })
-    if (!review) return { delivered: 0 }
-    const phoneNumber = review.tenantPhone.replace(/\D/g, "")
-    if (phoneNumber.length < 9) return { delivered: 0 }
+    if (!review || !review.tenantConfirmedAt) return { delivered: 0 }
+    const normalizedPhone = review.tenantPhoneNormalized ?? normalizeIndonesianPhone(review.tenantPhone)
+    if (!normalizedPhone) return { delivered: 0 }
     const amount = `Rp ${review.amount.toLocaleString("id-ID")}`
-    const text = `Halo *${review.tenantName}*,\n\nBukti pembayaran Anda sudah kami terima.\n\nProperti: ${review.propertyName}\nKamar: ${review.roomNumber}\nNominal: ${amount}\nStatus: Menunggu verifikasi pemilik kos\n\n_Kami akan mengirimkan pembaruan setelah keputusan dibuat._`
+    const text = `Halo ${review.tenantName},\n\nBukti pembayaran Anda untuk ${review.propertyName} (Kamar ${review.roomNumber}) sebesar ${amount} telah kami terima dan sedang ditinjau oleh pemilik kos.\n\nStatus: Menunggu verifikasi pemilik kos.\nKami akan mengirimkan notifikasi setelah pembayaran dikonfirmasi.\nTerima Kasih`
     try {
-      const result = review.proofUrl
-        ? await sendWhatsAppImage(botEnv.WHATSAPP_ACCESS_TOKEN, botEnv.WHATSAPP_PHONE_NUMBER_ID, phoneNumber, review.proofUrl, text)
-        : await sendWhatsAppText(botEnv.WHATSAPP_ACCESS_TOKEN, botEnv.WHATSAPP_PHONE_NUMBER_ID, phoneNumber, text)
-      return { delivered: result.messages?.length ? 1 : 0 }
+      const result = await ctx.runAction(internal.whatsappDelivery.sendWhatsAppNotification, {
+        toPhoneE164: normalizedPhone,
+        kind: "tenant_payment_received",
+        params: {
+          nama: review.tenantName,
+          kos: review.propertyName,
+          kamar: review.roomNumber,
+          nominal: amount,
+        },
+        headerImageUrl: review.proofUrl ?? undefined,
+        fallbackText: text,
+        idempotencyKey: `payment:${review.paymentId}:tenant_payment_received`,
+      })
+      return { delivered: result.ok ? 1 : 0 }
     } catch {
       console.error("Gagal mengirim konfirmasi penerimaan pembayaran ke tenant")
       return { delivered: 0 }

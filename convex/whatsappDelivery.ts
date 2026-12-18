@@ -7,7 +7,17 @@ import { hashToken } from "./lib/reviewRules"
 import { mapWhatsAppError, sendWhatsAppNotification as dispatchWhatsAppNotification } from "./lib/whatsappNotification"
 
 const botEnv = env as typeof env & Record<string, string | undefined>
-const kindValidator = v.union(v.literal("owner_new_application"), v.literal("owner_application_reminder"), v.literal("owner_dp_claim"), v.literal("tenant_application_accepted"), v.literal("tenant_application_update"), v.literal("tenant_hold_reminder"), v.literal("tenant_review_invite"))
+const kindValidator = v.union(
+  v.literal("owner_new_application"),
+  v.literal("owner_application_reminder"),
+  v.literal("owner_dp_claim"),
+  v.literal("tenant_application_accepted"),
+  v.literal("tenant_application_update"),
+  v.literal("tenant_hold_reminder"),
+  v.literal("tenant_review_invite"),
+  v.literal("tenant_payment_received"),
+  v.literal("tenant_rent_reminder")
+)
 
 type ProviderError = Error & { status?: number; providerCode?: number }
 
@@ -27,7 +37,13 @@ const postWhatsApp = async (phoneNumberId: string, accessToken: string, body: Re
 
 export const sendWhatsAppNotification = internalAction({
   args: {
-    toPhoneE164: v.string(), kind: kindValidator, params: v.record(v.string(), v.string()), fallbackText: v.string(), idempotencyKey: v.string(), buttonParam: v.optional(v.string()),
+    toPhoneE164: v.string(),
+    kind: kindValidator,
+    params: v.record(v.string(), v.string()),
+    fallbackText: v.string(),
+    idempotencyKey: v.string(),
+    buttonParam: v.optional(v.string()),
+    headerImageUrl: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const normalizedPhone = args.toPhoneE164.replace(/\D/g, "")
@@ -47,6 +63,10 @@ export const sendWhatsAppNotification = internalAction({
       sendText: async (text) => {
         if (!accessToken || !phoneNumberId) throw new Error("Kredensial WhatsApp belum tersedia")
         try { return await postWhatsApp(phoneNumberId, accessToken, { messaging_product: "whatsapp", to: normalizedPhone, type: "text", text: { preview_url: false, body: text } }, apiVersion) } catch (cause) { const error = cause as ProviderError; throw Object.assign(error, { mapped: mapWhatsAppError(error.status, error.providerCode) }) }
+      },
+      sendImage: async (imageUrl, caption) => {
+        if (!accessToken || !phoneNumberId) throw new Error("Kredensial WhatsApp belum tersedia")
+        try { return await postWhatsApp(phoneNumberId, accessToken, { messaging_product: "whatsapp", to: normalizedPhone, type: "image", image: { link: imageUrl, caption } }, apiVersion) } catch (cause) { const error = cause as ProviderError; throw Object.assign(error, { mapped: mapWhatsAppError(error.status, error.providerCode) }) }
       },
       sendTemplate: async (template) => {
         if (!accessToken || !phoneNumberId) throw new Error("Kredensial WhatsApp belum tersedia")

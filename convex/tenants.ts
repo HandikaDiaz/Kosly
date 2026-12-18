@@ -305,6 +305,7 @@ export const importExistingTenant = mutation({
     paidThroughPeriod: v.optional(v.string()),
     lastPaymentAt: v.optional(v.number()),
     lastPaymentAmount: v.optional(v.number()),
+    whatsappOptIn: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const { owner } = await requirePropertyOwner(ctx, args.propertyId)
@@ -332,6 +333,7 @@ export const importExistingTenant = mutation({
       name: validation.value.name,
       phone: normalizedPhone ?? "",
       ...(normalizedPhone ? { tenantPhoneNormalized: normalizedPhone } : {}),
+      ...(args.whatsappOptIn && normalizedPhone ? { tenantConfirmedAt: now } : {}),
       startedAt: importedStartedAt(validation.value.startedAt),
       dueDay: preview.dueDay,
       status: "active",
@@ -389,5 +391,24 @@ export const updateTenantDueDay = mutation({
     await ctx.db.patch("tenants", tenant._id, { dueDay: args.dueDay })
     if (charge?.status === "unpaid") await ctx.db.patch("rent_charges", charge._id, { dueDate: dueDateForPeriod(period, args.dueDay) })
     return { dueDay: args.dueDay, period, chargeUpdated: charge?.status === "unpaid" }
+  },
+})
+
+
+export const setWhatsappOptIn = mutation({
+  args: { tenantId: v.id("tenants"), confirmed: v.boolean() },
+  handler: async (ctx, args) => {
+    const tenant = await ctx.db.get("tenants", args.tenantId)
+    if (!tenant) throw new Error("Tenant tidak ditemukan.")
+    await requirePropertyOwner(ctx, tenant.propertyId)
+    const normalizedPhone = tenant.tenantPhoneNormalized ?? normalizeIndonesianPhone(tenant.phone)
+    if (args.confirmed && !normalizedPhone) {
+      throw new Error("Nomor WhatsApp penyewa belum valid.")
+    }
+    await ctx.db.patch("tenants", tenant._id, {
+      ...(normalizedPhone ? { tenantPhoneNormalized: normalizedPhone } : {}),
+      tenantConfirmedAt: args.confirmed ? Date.now() : undefined,
+    })
+    return { confirmed: args.confirmed }
   },
 })

@@ -57,4 +57,45 @@ describe("WhatsApp notification adapter", () => {
     expect(JSON.stringify((deps.record.mock.calls as unknown[][])[0][0])).not.toContain("62812")
     expect(JSON.stringify((deps.record.mock.calls as unknown[][])[0][0])).not.toContain("contains secret")
   })
+
+  test("sends image message inside open window and image header template outside window", async () => {
+    const openDeps = { ...base(), sendImage: vi.fn(async () => "img-id") }
+    const openResult = await sendWhatsAppNotification(
+      {
+        toPhoneE164: "62812",
+        kind: "tenant_payment_received",
+        params: { nama: "Budi", kos: "Kos Melati", kamar: "101", nominal: "Rp 1.500.000" },
+        headerImageUrl: "https://cdn.example.com/proof.jpg",
+        fallbackText: "Bukti diterima",
+        idempotencyKey: "pay-open",
+      },
+      openDeps
+    )
+    expect(openResult).toEqual({ mode: "text", ok: true })
+    expect(openDeps.sendImage).toHaveBeenCalledWith("https://cdn.example.com/proof.jpg", "Bukti diterima")
+    expect(openDeps.sendTemplate).not.toHaveBeenCalled()
+
+    const closedDeps = { ...base(), lastInboundAt: undefined, sendImage: vi.fn(async () => "img-id") }
+    const closedResult = await sendWhatsAppNotification(
+      {
+        toPhoneE164: "62812",
+        kind: "tenant_payment_received",
+        params: { nama: "Budi", kos: "Kos Melati", kamar: "101", nominal: "Rp 1.500.000" },
+        headerImageUrl: "https://cdn.example.com/proof.jpg",
+        fallbackText: "Bukti diterima",
+        idempotencyKey: "pay-closed",
+      },
+      closedDeps
+    )
+    expect(closedResult).toEqual({ mode: "template", ok: true })
+    expect(closedDeps.sendImage).not.toHaveBeenCalled()
+    expect(closedDeps.sendTemplate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "bukti_bayar_diterima",
+        components: expect.arrayContaining([
+          { type: "header", parameters: [{ type: "image", image: { link: "https://cdn.example.com/proof.jpg" } }] },
+        ]),
+      })
+    )
+  })
 })

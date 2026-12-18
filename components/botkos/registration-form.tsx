@@ -43,6 +43,7 @@ export function RegistrationForm({
   const [paymentType, setPaymentType] = useState<"dp" | "full">("dp")
   const [amount, setAmount] = useState<string>("")
   const [proofFile, setProofFile] = useState<File | null>(null)
+  const [whatsappOptIn, setWhatsappOptIn] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -140,6 +141,7 @@ export function RegistrationForm({
             : undefined,
         proofStorageId: uploaded.storageId as Id<"_storage">,
         applicationCode,
+        whatsappOptIn,
       })
 
       setSubmitted(true)
@@ -560,6 +562,20 @@ export function RegistrationForm({
           mendeteksi mutasi otomatis.
         </p>
       </div>
+
+      {/* ── 8. Persetujuan Notifikasi WhatsApp ── */}
+      <label className="flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[#fffdfa] p-3.5 text-xs leading-5 text-[var(--ink)] cursor-pointer">
+        <input
+          type="checkbox"
+          checked={whatsappOptIn}
+          onChange={(event) => setWhatsappOptIn(event.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--line)] accent-[var(--wood)]"
+        />
+        <span>
+          Saya setuju menerima notifikasi status pembayaran dan pengingat jatuh tempo sewa via{" "}
+          <strong>WhatsApp</strong> dari BotKos.
+        </span>
+      </label>
 
       {/* ── Error Banner ── */}
       {error && (
