@@ -26,6 +26,24 @@ export const buildHelpMessage = (channel: BotChannel, chatId?: string) => {
   return `${title}\n\n${lines.join("\n")}${footer}`
 }
 
+export const buildInteractiveCapabilitiesMessage = (channel: BotChannel) => {
+  const b = (text: string) => bold(channel, text)
+  const i = (text: string) => (channel === "telegram" ? `<i>${escapeHtml(text)}</i>` : `_${text}_`)
+  const c = (text: string) => code(channel, text)
+  return [
+    `👋 ${b("Saya Asisten BotKos — siap bantu urus kos Anda langsung dari chat ini!")}`,
+    "",
+    "Bapak/Ibu tidak perlu hafal kode perintah, cukup chat biasa saja seperti ini:",
+    `• ${b("Cek kondisi & kamar kosong:")} ${i('"Gimana kondisi kos hari ini?"')} atau ${i('"Ada kamar kosong?"')}`,
+    `• ${b("Pantau tunggakan sewa:")} ${i('"Siapa yang belum bayar bulan ini?"')}`,
+    `• ${b("Tambah kamar baru:")} ${i('"Tambah kamar 204 harga 1,5 juta"')} (saya bantu lengkapi harga tahunan, fasilitas, DP, sampai fotonya)`,
+    `• ${b("Minta laporan bulanan PDF:")} ${i('"Tolong buatkan laporan bulan ini"')}`,
+    `• ${b("Verifikasi bukti bayar:")} klik tombol ${b("Konfirmasi / Tolak")} langsung saat notifikasi pembayaran masuk`,
+    "",
+    `${i("Mau coba yang mana dulu sekarang?")} (Ketik ${c("/help")} kapan saja jika ingin lihat daftar command cepat.)`,
+  ].join("\n")
+}
+
 export const buildWelcomeMessage = (channel: BotChannel) => channel === "telegram"
   ? buildHelpMessage(channel)
   : "🔑 *Selamat datang di BotKos*\n\nAsisten pengelolaan kos untuk memantau kamar, penghuni, pembayaran, dan laporan langsung dari chat.\n\n_Ketik_ `/help` _untuk melihat daftar command._"

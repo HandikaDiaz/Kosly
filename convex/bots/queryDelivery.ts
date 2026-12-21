@@ -8,8 +8,8 @@ import { sendTelegramText } from "./telegram"
 import { sendWhatsAppImage, sendWhatsAppText } from "./whatsapp"
 import type { TelegramReplyMarkup } from "./telegram"
 import { resolveTenantReplyRoute } from "../lib/applicationReply"
-import { classifyAndDraftOwnerReply, personalizeQueryOutput } from "./aiAssistant"
-import { buildHelpMessage, buildUnknownCommandMessage } from "./help"
+import { classifyAndDraftOwnerReply, extractRoomFieldsFromText, personalizeQueryOutput } from "./aiAssistant"
+import { buildHelpMessage, buildInteractiveCapabilitiesMessage, buildUnknownCommandMessage } from "./help"
 
 const botEnv = env as typeof env & Record<string, string | undefined>
 const markdownToTelegramHtml = (text: string) => text
@@ -94,6 +94,23 @@ export const handleNaturalOwnerChat = internalAction({
           : `${classified.conversationalIntro}\n\n`
         : ""
       finalMessage = `${intro}${reportBody}`
+    } else if (classified.intent === "add_room") {
+      const extracted = await extractRoomFieldsFromText(botEnv.GEMINI_API_KEY, args.text)
+      const draftResult = await ctx.runMutation(internal.bots.processor.startOrUpdateSmartRoomDraft, {
+        ownerId: args.ownerId,
+        channel: args.channel,
+        chatId: args.chatId,
+        extracted,
+      })
+      finalMessage = args.channel === "telegram" ? markdownToTelegramHtml(draftResult.text) : draftResult.text
+    } else if (classified.intent === "capabilities") {
+      const capabilitiesMsg = buildInteractiveCapabilitiesMessage(args.channel)
+      const intro = classified.conversationalIntro
+        ? args.channel === "telegram"
+          ? `${escapeTelegramHtml(classified.conversationalIntro)}\n\n`
+          : `${classified.conversationalIntro}\n\n`
+        : ""
+      finalMessage = `${intro}${capabilitiesMsg}`
     } else if (classified.intent === "help") {
       const helpMsg = buildHelpMessage(args.channel)
       const intro = classified.conversationalIntro
@@ -108,6 +125,36 @@ export const handleNaturalOwnerChat = internalAction({
       finalMessage = buildUnknownCommandMessage(args.channel)
     }
 
+    if (args.channel === "telegram") {
+      const token = botEnv.TELEGRAM_BOT_TOKEN
+      if (!token) throw new Error("TELEGRAM_BOT_TOKEN belum dikonfigurasi.")
+      await sendTelegramText(token, args.chatId, finalMessage, { parseMode: "HTML" })
+    } else {
+      const accessToken = botEnv.WHATSAPP_ACCESS_TOKEN
+      const phoneNumberId = botEnv.WHATSAPP_PHONE_NUMBER_ID
+      if (!accessToken || !phoneNumberId) throw new Error("Kredensial WhatsApp belum dikonfigurasi.")
+      await sendWhatsAppText(accessToken, phoneNumberId, args.chatId, finalMessage)
+    }
+    return null
+  },
+})
+
+export const handleRoomDetailsChat = internalAction({
+  args: {
+    channel: v.union(v.literal("telegram"), v.literal("whatsapp")),
+    chatId: v.string(),
+    ownerId: v.id("owners"),
+    stateId: v.id("bot_conversation_state"),
+    text: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const extracted = await extractRoomFieldsFromText(botEnv.GEMINI_API_KEY, args.text)
+    const mergeResult = await ctx.runMutation(internal.bots.processor.mergeRoomDraftDetails, {
+      stateId: args.stateId,
+      ownerId: args.ownerId,
+      extracted,
+    })
+    const finalMessage = args.channel === "telegram" ? markdownToTelegramHtml(mergeResult.text) : mergeResult.text
     if (args.channel === "telegram") {
       const token = botEnv.TELEGRAM_BOT_TOKEN
       if (!token) throw new Error("TELEGRAM_BOT_TOKEN belum dikonfigurasi.")

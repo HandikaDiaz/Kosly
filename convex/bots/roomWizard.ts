@@ -11,6 +11,17 @@ export const parseRoomWizardInput = (step: RoomWizardStep, input: string): RoomW
       : { ok: false, message: "Nomor atau nama kamar wajib diisi." }
   }
   if (step === "monthly_rent") {
+    const lower = normalized.toLowerCase().replace(/^rp\.?\s*/i, "")
+    const juta = lower.match(/^(\d+(?:[.,]\d+)?)\s*(?:juta|jt)$/)
+    if (juta) {
+      const value = Math.round(Number(juta[1].replace(",", ".")) * 1_000_000)
+      if (Number.isSafeInteger(value) && value > 0) return { ok: true, value }
+    }
+    const ribu = lower.match(/^(\d+(?:[.,]\d+)?)\s*(?:ribu|rb|k)$/)
+    if (ribu) {
+      const value = Math.round(Number(ribu[1].replace(",", ".")) * 1_000)
+      if (Number.isSafeInteger(value) && value > 0) return { ok: true, value }
+    }
     const digits = normalized.replace(/[^0-9]/g, "")
     const value = Number(digits)
     return Number.isSafeInteger(value) && value > 0

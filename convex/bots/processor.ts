@@ -16,7 +16,7 @@ import { createPaymentReference, createQueueReference, parseBotCommand } from ".
 import { parseQueryCommand } from "./queries"
 import { buildTelegramCancelMarkup, buildTelegramUpgradeMessage } from "./telegram"
 import { parseRoomWizardInput } from "./roomWizard"
-import { finalizeAddRoomInContext, type RoomWizardData } from "./roomFlow"
+import { buildOptionalRoomFieldsPrompt, finalizeAddRoomInContext, formatRoomDraftSummary, type RoomWizardData } from "./roomFlow"
 import { propertyTabUrl } from "../lib/propertyTabs"
 import { buildChatIdMessage, buildHelpMessage, buildUnknownCommandMessage, buildWelcomeMessage, buildWhatsAppConnectMessage, commandForChannel } from "./help"
 import { isRaporEnabled } from "../lib/raporGate"
@@ -37,6 +37,7 @@ type ProcessResult =
   | ReturnType<typeof response>
   | { status: "query"; query: "status" | "unpaid" | "vacant"; ownerId: Id<"owners">; channel: "telegram" | "whatsapp"; chatId: string; userText?: string }
   | { status: "natural_chat"; ownerId: Id<"owners">; channel: "telegram" | "whatsapp"; chatId: string; text: string }
+  | { status: "room_details_chat"; ownerId: Id<"owners">; channel: "telegram" | "whatsapp"; chatId: string; stateId: Id<"bot_conversation_state">; text: string }
   | { status: "photo"; channel: "telegram" | "whatsapp"; chatId: string; ownerId: Id<"owners">; sessionId: Id<"bot_sessions">; photoFileId?: string; photoMediaId?: string }
   | { status: "room_photo"; channel: "telegram" | "whatsapp"; chatId: string; ownerId: Id<"owners">; stateId: Id<"bot_conversation_state">; photoFileId?: string; photoMediaId?: string }
   | { status: "search"; kind: "cari" | "detail" | "deep_link"; channel: "telegram" | "whatsapp"; chatId: string; senderKey: string; text: string; arg?: string; location?: { latitude: number; longitude: number } }
@@ -96,6 +97,139 @@ export const requestMonthlyReport = internalMutation({
   handler: async (ctx, args) => ({
     text: await triggerMonthlyReportForOwner(ctx, args.ownerId, args.channel),
   }),
+})
+
+const roomFieldsValidator = v.object({
+  roomNumber: v.optional(v.string()),
+  monthlyRent: v.optional(v.number()),
+  annualRent: v.optional(v.number()),
+  depositFee: v.optional(v.number()),
+  dpAmount: v.optional(v.number()),
+  dp_max_days: v.optional(v.number()),
+  floor: v.optional(v.string()),
+  roomType: v.optional(v.string()),
+  sizeSqm: v.optional(v.number()),
+  maxOccupants: v.optional(v.number()),
+  genderCategory: v.optional(v.union(v.literal("male"), v.literal("female"), v.literal("mixed"))),
+  bathroomType: v.optional(v.union(v.literal("private"), v.literal("shared"), v.literal("none"))),
+  electricityStatus: v.optional(v.union(v.literal("included"), v.literal("metered"), v.literal("excluded"))),
+  bedSize: v.optional(v.string()),
+  bathroomFacilities: v.optional(v.array(v.string())),
+  furnitureElectronics: v.optional(v.array(v.string())),
+  additionalFees: v.optional(v.string()),
+  description: v.optional(v.string()),
+})
+
+const mergeStringArrays = (existing?: string[], incoming?: string[]) => {
+  if (!incoming?.length) return existing
+  return Array.from(new Set([...(existing ?? []), ...incoming]))
+}
+
+const isSaveDraftCommand = (text: string) =>
+  /^(simpan|save|cukup|selesai|tidak|tidak ada|ga ada|gak ada|nggak ada|lewati|skip|ya|oke|ok)[.!?]*$/i.test(text.trim())
+
+export const startOrUpdateSmartRoomDraft = internalMutation({
+  args: {
+    ownerId: v.id("owners"),
+    channel: channelValidator,
+    chatId: v.string(),
+    extracted: roomFieldsValidator,
+  },
+  returns: v.object({ text: v.string() }),
+  handler: async (ctx, args) => {
+    const tier = await getOwnerSubscriptionTier(ctx, args.ownerId)
+    if (!isRoomFeatureAllowed(tier)) {
+      return { text: `🔑 *${roomFeatureGateText}*\n\n_Ketik ${commandForChannel(args.channel, "upgrade")} untuk melihat pilihan._` }
+    }
+    const properties = await ctx.db.query("properties").withIndex("by_owner", (q) => q.eq("ownerId", args.ownerId)).take(50)
+    if (properties.length === 0) {
+      return { text: "Belum ada properti. Tambahkan properti dari dashboard terlebih dahulu." }
+    }
+    const existingActive = await ctx.db
+      .query("bot_conversation_state")
+      .withIndex("by_chat_and_status", (q) => q.eq("channel", args.channel).eq("chatId", args.chatId).eq("status", "active"))
+      .take(5)
+    for (const old of existingActive) {
+      if (old.flowType === "tambah_kamar") await ctx.db.patch("bot_conversation_state", old._id, { status: "canceled" })
+    }
+
+    const hasSingleProperty = properties.length === 1
+    const collectedData: RoomWizardData = {
+      ...(hasSingleProperty ? { propertyId: properties[0]._id } : {}),
+      ...args.extracted,
+    }
+    const nextStep: "property" | "room_number" | "monthly_rent" | "details" = !hasSingleProperty
+      ? "property"
+      : !collectedData.roomNumber
+        ? "room_number"
+        : !collectedData.monthlyRent
+          ? "monthly_rent"
+          : "details"
+
+    await ctx.db.insert("bot_conversation_state", {
+      channel: args.channel,
+      chatId: args.chatId,
+      ownerId: args.ownerId,
+      flowType: "tambah_kamar",
+      currentStep: nextStep,
+      status: "active",
+      collectedData,
+      expiresAt: Date.now() + 15 * 60 * 1000,
+    })
+
+    if (nextStep === "property") {
+      return {
+        text:
+          "🔑 *Tambah Kamar · Pilih Properti*\n\n" +
+          properties.map((property, index) => `${index + 1}. ${property.name}`).join("\n") +
+          "\n\n_Balas dengan nomor properti (atau ketik BATAL)._",
+      }
+    }
+    if (nextStep === "room_number") {
+      return { text: `🔑 *Tambah Kamar (${properties[0].name})*\n\nNomor atau nama kamarnya apa?\n\n_Ketik BATAL kapan saja untuk membatalkan._` }
+    }
+    if (nextStep === "monthly_rent") {
+      return { text: `🔑 *Tambah Kamar ${collectedData.roomNumber} (${properties[0].name})*\n\nBerapa harga sewa per bulannya?\n\n_Contoh: 1500000 atau 1,5jt_` }
+    }
+    return { text: buildOptionalRoomFieldsPrompt(properties[0].name, collectedData, false) }
+  },
+})
+
+export const mergeRoomDraftDetails = internalMutation({
+  args: {
+    stateId: v.id("bot_conversation_state"),
+    ownerId: v.id("owners"),
+    extracted: roomFieldsValidator,
+  },
+  returns: v.object({ text: v.string() }),
+  handler: async (ctx, args) => {
+    const state = await ctx.db.get("bot_conversation_state", args.stateId)
+    if (!state || state.status !== "active" || state.ownerId !== args.ownerId) {
+      return { text: "⌛ Sesi tambah kamar sudah berakhir. Ketik /tambahkamar atau chat langsung untuk memulai lagi." }
+    }
+    const merged: RoomWizardData = {
+      ...state.collectedData,
+      ...args.extracted,
+      bathroomFacilities: mergeStringArrays(state.collectedData.bathroomFacilities, args.extracted.bathroomFacilities),
+      furnitureElectronics: mergeStringArrays(state.collectedData.furnitureElectronics, args.extracted.furnitureElectronics),
+    }
+    const hasAnyNewField = Object.values(args.extracted).some((value) => value !== undefined)
+    await ctx.db.patch("bot_conversation_state", state._id, {
+      collectedData: merged,
+      expiresAt: Date.now() + 15 * 60 * 1000,
+    })
+    const property = merged.propertyId ? await ctx.db.get("properties", merged.propertyId) : null
+    const propertyName = property?.name ?? "Properti Anda"
+    if (!hasAnyNewField) {
+      return {
+        text:
+          `⚠️ Saya belum menangkap detail kamar baru dari pesan tersebut.\n\n` +
+          `Contoh: _"Harga tahunan 16jt, lantai 2, KM dalam, AC, lemari, DP 500rb"_\n\n` +
+          `Atau ketik *SIMPAN* untuk langsung menyimpan Kamar ${merged.roomNumber ?? ""}, atau *BATAL* untuk membatalkan.`,
+      }
+    }
+    return { text: buildOptionalRoomFieldsPrompt(propertyName, merged, true) }
+  },
 })
 
 export const processEvent = internalMutation({
@@ -230,7 +364,7 @@ export const processEvent = internalMutation({
       if (incomingText.toUpperCase() !== "/TAMBAHKAMAR" && incomingText.toUpperCase() !== "TAMBAHKAMAR") return response(args.channel, chatId, `⌛ Sesi tambah kamar sebelumnya sudah dibatalkan karena tidak ada aktivitas selama 10 menit. Kirim ${commandForChannel(args.channel, "tambahkamar")} untuk memulai lagi.`)
     }
     if (args.photoFileId || args.photoMediaId) {
-      if (conversation?.currentStep === "photo") return { status: "room_photo" as const, channel: args.channel, chatId, ownerId: link.ownerId, stateId: conversation._id, photoFileId: args.photoFileId, photoMediaId: args.photoMediaId }
+      if (conversation?.currentStep === "photo" || conversation?.currentStep === "details") return { status: "room_photo" as const, channel: args.channel, chatId, ownerId: link.ownerId, stateId: conversation._id, photoFileId: args.photoFileId, photoMediaId: args.photoMediaId }
       if (actor.role === "owner" && session?.kind === "upgrade_payment") return { status: "photo" as const, channel: args.channel, chatId, ownerId: link.ownerId, sessionId: session._id, photoFileId: args.photoFileId, photoMediaId: args.photoMediaId }
       return { status: "invalid" as const }
     }
@@ -245,21 +379,42 @@ export const processEvent = internalMutation({
         const selection = Number(incomingText)
         const property = Number.isInteger(selection) ? properties[selection - 1] : properties.find((item) => item.name.toLowerCase() === incomingText.toLowerCase())
         if (!property) return response(args.channel, chatId, "Pilih nomor properti yang valid, atau ketik BATAL.")
-        await ctx.db.patch("bot_conversation_state", conversation._id, { currentStep: "room_number", collectedData: { propertyId: property._id } })
-        return response(args.channel, chatId, `🔑 *Tambah Kamar · 1/3*\n\nProperti ${property.name} dipilih.\n\nNomor atau nama kamar?`)
+        const nextData: RoomWizardData = { ...conversation.collectedData, propertyId: property._id }
+        const nextStep: "room_number" | "monthly_rent" | "details" = !nextData.roomNumber
+          ? "room_number"
+          : !nextData.monthlyRent
+            ? "monthly_rent"
+            : "details"
+        await ctx.db.patch("bot_conversation_state", conversation._id, { currentStep: nextStep, collectedData: nextData, expiresAt: Date.now() + 15 * 60 * 1000 })
+        if (nextStep === "room_number") return response(args.channel, chatId, `🔑 *Tambah Kamar (${property.name})*\n\nProperti ${property.name} dipilih.\n\nNomor atau nama kamarnya apa?`)
+        if (nextStep === "monthly_rent") return response(args.channel, chatId, `🔑 *Tambah Kamar ${nextData.roomNumber} (${property.name})*\n\nBerapa harga sewa per bulannya?\n\n_Contoh: 1500000_`)
+        return response(args.channel, chatId, buildOptionalRoomFieldsPrompt(property.name, nextData, false))
+      }
+      if (conversation.currentStep === "details") {
+        if (isSaveDraftCommand(incomingText)) {
+          const result = await finalizeAddRoomInContext(ctx, conversation._id, link.ownerId, conversation.collectedData)
+          const property = await ctx.db.get("properties", result.propertyId)
+          return response(
+            args.channel,
+            chatId,
+            `✅ *Kamar ${result.roomNumber} berhasil ditambahkan!*\n\n${formatRoomDraftSummary(property?.name ?? "Kos Anda", conversation.collectedData)}\n\nStatus: Tersedia\nKelola kamar di dashboard: ${propertyTabUrl(String(result.propertyId), "rooms")}`
+          )
+        }
+        return { status: "room_details_chat" as const, ownerId: link.ownerId, channel: args.channel, chatId, stateId: conversation._id, text: incomingText }
       }
       const parsedWizard = parseRoomWizardInput(conversation.currentStep, incomingText)
       if (!parsedWizard.ok) return response(args.channel, chatId, parsedWizard.message)
       const data: RoomWizardData = { ...conversation.collectedData }
       if (conversation.currentStep === "room_number") {
         data.roomNumber = String(parsedWizard.value)
-        await ctx.db.patch("bot_conversation_state", conversation._id, { currentStep: "monthly_rent", collectedData: data })
+        await ctx.db.patch("bot_conversation_state", conversation._id, { currentStep: "monthly_rent", collectedData: data, expiresAt: Date.now() + 15 * 60 * 1000 })
         return response(args.channel, chatId, `🔑 *Tambah Kamar · 2/3*\n\nHarga sewa bulanan untuk kamar ${data.roomNumber}?\n\n_Contoh: 1500000_`)
       }
       if (conversation.currentStep === "monthly_rent") {
         data.monthlyRent = Number(parsedWizard.value)
-        await ctx.db.patch("bot_conversation_state", conversation._id, { currentStep: "photo", collectedData: data })
-        return response(args.channel, chatId, "🔑 *Tambah Kamar · 3/3*\n\nKirim foto kamar ini, atau ketik \"lewati\".")
+        await ctx.db.patch("bot_conversation_state", conversation._id, { currentStep: "details", collectedData: data, expiresAt: Date.now() + 15 * 60 * 1000 })
+        const property = data.propertyId ? await ctx.db.get("properties", data.propertyId) : null
+        return response(args.channel, chatId, buildOptionalRoomFieldsPrompt(property?.name ?? "Properti Anda", data, false))
       }
       if (parsedWizard.value === "skip") {
         const result = await finalizeAddRoomInContext(ctx, conversation._id, link.ownerId, data)
