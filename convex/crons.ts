@@ -6,6 +6,11 @@ import { ensureChargesForPeriod } from "./rentCharges"
 import { normalizeIndonesianPhone } from "./lib/tenantIdentity"
 import { dueDateForPeriod, jakartaDateKey, jakartaDayDistance, periodOf } from "../lib/rent-date"
 
+const formatRoomLabel = (roomNumber: string) => {
+  const cleaned = roomNumber.trim()
+  return /^kamar\b/i.test(cleaned) ? cleaned : `Kamar ${cleaned}`
+}
+
 export const runDailyReminders = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -33,18 +38,19 @@ export const runDailyReminders = internalMutation({
       const due = new Date(dueTimestamp)
       const diffDays = jakartaDayDistance(now, dueTimestamp)
 
+      const roomLabel = formatRoomLabel(room.roomNumber)
       let type: "reminder_due" | "reminder_today" | "reminder_overdue" | null = null
       let messageText = ""
 
       if (diffDays === 3 || diffDays === 7) {
         type = "reminder_due"
-        messageText = `🔔 Pengingat Sewa (H-${diffDays})\n${property.name} · Kamar ${room.roomNumber}\nPenyewa: ${tenant.name}\nJatuh tempo sewa ${period}: ${due.toLocaleDateString("id-ID")}\nNominal: Rp ${room.monthlyRent.toLocaleString("id-ID")}`
+        messageText = `🔔 Pengingat Sewa (H-${diffDays})\n${property.name} · ${roomLabel}\nPenyewa: ${tenant.name}\nJatuh tempo sewa ${period}: ${due.toLocaleDateString("id-ID")}\nNominal: Rp ${room.monthlyRent.toLocaleString("id-ID")}`
       } else if (diffDays === 0) {
         type = "reminder_today"
-        messageText = `⏰ Tagihan Sewa Jatuh Tempo Hari Ini\n${property.name} · Kamar ${room.roomNumber}\nPenyewa: ${tenant.name}\nTagihan sewa periode ${period} jatuh tempo hari ini (${due.toLocaleDateString("id-ID")}).\nNominal: Rp ${room.monthlyRent.toLocaleString("id-ID")}`
+        messageText = `⏰ Tagihan Sewa Jatuh Tempo Hari Ini\n${property.name} · ${roomLabel}\nPenyewa: ${tenant.name}\nTagihan sewa periode ${period} jatuh tempo hari ini (${due.toLocaleDateString("id-ID")}).\nNominal: Rp ${room.monthlyRent.toLocaleString("id-ID")}`
       } else if (diffDays < 0) {
         type = "reminder_overdue"
-        messageText = `⚠️ Peringatan Sewa Menunggak (Overdue ${Math.abs(diffDays)} Hari)\n${property.name} · Kamar ${room.roomNumber}\nPenyewa: ${tenant.name}\nJatuh tempo tanggal ${due.toLocaleDateString("id-ID")} belum dibayar.\nNominal: Rp ${room.monthlyRent.toLocaleString("id-ID")}`
+        messageText = `⚠️ Peringatan Sewa Menunggak (Overdue ${Math.abs(diffDays)} Hari)\n${property.name} · ${roomLabel}\nPenyewa: ${tenant.name}\nJatuh tempo tanggal ${due.toLocaleDateString("id-ID")} belum dibayar.\nNominal: Rp ${room.monthlyRent.toLocaleString("id-ID")}`
       }
 
       if (!type) continue

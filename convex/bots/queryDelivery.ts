@@ -81,6 +81,19 @@ export const handleNaturalOwnerChat = internalAction({
           : `${classified.conversationalIntro}\n\n`
         : ""
       finalMessage = `${intro}${dbMessage}`
+    } else if (classified.intent === "report") {
+      const reportResult = await ctx.runMutation(internal.bots.processor.requestMonthlyReport, {
+        ownerId: args.ownerId,
+        channel: args.channel,
+      })
+      const reportBody =
+        args.channel === "telegram" ? markdownToTelegramHtml(reportResult.text) : reportResult.text
+      const intro = classified.conversationalIntro
+        ? args.channel === "telegram"
+          ? `${escapeTelegramHtml(classified.conversationalIntro)}\n\n`
+          : `${classified.conversationalIntro}\n\n`
+        : ""
+      finalMessage = `${intro}${reportBody}`
     } else if (classified.intent === "help") {
       const helpMsg = buildHelpMessage(args.channel)
       const intro = classified.conversationalIntro

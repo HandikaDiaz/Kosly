@@ -17,7 +17,9 @@ export const buildHelpMessage = (channel: BotChannel, chatId?: string) => {
     `${code(channel, "TOLAK [REFERENSI] [ALASAN]")} — Tolak pembayaran`,
     ...(channel === "telegram" ? [`${code(channel, "/chatid")} — Tampilkan Chat ID Telegram`] : []),
     "",
-    `_Contoh: ${command(channel, "status")} atau ${command(channel, "belum_bayar")}_`,
+    channel === "telegram"
+      ? `<i>Contoh: ${command(channel, "status")} atau ${command(channel, "belum_bayar")}</i>`
+      : `_Contoh: ${command(channel, "status")} atau ${command(channel, "belum_bayar")}_`,
   ]
   const title = channel === "telegram" ? "🔑 <b>Daftar Command BotKos</b>" : "🔑 *Daftar Command BotKos*"
   const footer = channel === "telegram" && chatId ? `\n\nChat ID Anda: ${code(channel, chatId)}` : ""

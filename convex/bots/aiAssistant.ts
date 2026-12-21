@@ -3,6 +3,7 @@ import type { BotQuery } from "./queries"
 
 export type NaturalIntentResult =
   | { intent: BotQuery; conversationalIntro?: string }
+  | { intent: "report"; conversationalIntro?: string }
   | { intent: "help"; conversationalIntro?: string }
   | { intent: "chat"; directReply: string }
   | { intent: "unknown" }
@@ -113,6 +114,18 @@ export const classifyLocalHeuristic = (text: string, seed = Date.now()): Natural
     }
   }
 
+  if (
+    /\b(laporan|laporannya|rekap\s+bulanan|rekap\s+keuangan|pdf|report)\b/i.test(lower)
+  ) {
+    return {
+      intent: "report",
+      conversationalIntro: pick([
+        "Siap Pak/Bu, saya proses permintaan laporan bulanan kos Anda sekarang:",
+        "Baik, laporan PDF bulanan kos Anda segera saya siapkan:",
+      ]),
+    }
+  }
+
   if (/\b(bantuan|cara\s+pakai|command|perintah\s+apa|bisa\s+apa\s+aja|menu|panduan)\b/i.test(lower)) {
     return {
       intent: "help",
@@ -180,11 +193,12 @@ export const classifyAndDraftOwnerReply = async (
     '- "status": pemilik menanyakan kabar/kondisi kos, ringkasan kamar, okupansi, atau ada pembayaran menunggu verifikasi.',
     '- "unpaid": pemilik menanyakan siapa yang belum bayar, menunggak, atau telat bayar sewa.',
     '- "vacant": pemilik menanyakan kamar kosong atau unit yang siap disewakan.',
+    '- "report": pemilik meminta dibuatkan/dikirimkan laporan bulanan, rekap keuangan, atau laporan PDF kos.',
     '- "help": pemilik menanyakan cara pakai bot, daftar perintah, atau menu bantuan.',
     '- "chat": pemilik menyapa (halo/pagi/terima kasih) atau mengobrol ringan seputar pengelolaan kos.',
     '- "unknown": pesan sama sekali tidak jelas atau bukan untuk asisten kos.',
     "",
-    'Format JSON: {"intent":"status|unpaid|vacant|help|chat|unknown","intro":"1 kalimat pengantar ramah bahasa Indonesia yang bervariasi dan natural (maks 22 kata)","reply":"isi hanya jika intent=chat, balasan ramah 1-2 kalimat + ajakan cek status/tagihan/kamar kosong"}',
+    'Format JSON: {"intent":"status|unpaid|vacant|report|help|chat|unknown","intro":"1 kalimat pengantar ramah bahasa Indonesia yang bervariasi dan natural (maks 22 kata)","reply":"isi hanya jika intent=chat, balasan ramah 1-2 kalimat + ajakan cek status/tagihan/kamar kosong"}',
     "",
     `Pesan pemilik kos: ${JSON.stringify(trimmed)}`,
   ].join("\n")
@@ -198,6 +212,9 @@ export const classifyAndDraftOwnerReply = async (
 
     if (intent === "status" || intent === "unpaid" || intent === "vacant") {
       return { intent, conversationalIntro: intro }
+    }
+    if (intent === "report") {
+      return { intent: "report", conversationalIntro: intro }
     }
     if (intent === "help") {
       return { intent: "help", conversationalIntro: intro }

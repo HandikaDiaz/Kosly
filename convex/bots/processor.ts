@@ -64,6 +64,40 @@ const latestCompletedReportPeriod = () => {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`
 }
 
+const triggerMonthlyReportForOwner = async (
+  ctx: MutationCtx,
+  ownerId: Id<"owners">,
+  channel: "telegram" | "whatsapp"
+) => {
+  const tier = await getOwnerSubscriptionTier(ctx, ownerId)
+  if (!isMonthlyReportAllowed(tier)) {
+    return `🔑 *Laporan bulanan khusus Growth dan Pro*\n\nLaporan bulanan otomatis tersedia untuk tier Growth dan Pro.\n\n_Ketik ${commandForChannel(channel, "upgrade")} untuk melihat pilihan._`
+  }
+  const properties = await ctx.db.query("properties").withIndex("by_owner", (q) => q.eq("ownerId", ownerId)).take(50)
+  const activeProperties = properties.filter((property) => property.isActive)
+  if (activeProperties.length === 0) return "Belum ada properti aktif untuk dibuatkan laporan."
+  const period = latestCompletedReportPeriod()
+  for (const property of activeProperties) {
+    await ctx.scheduler.runAfter(0, internal.monthlyReportsActions.generateAndDeliver, {
+      ownerId,
+      propertyId: property._id,
+      period,
+    })
+  }
+  return `📄 Laporan ${period} sedang dibuat. ${activeProperties.length} PDF terpisah akan dikirim ke channel bot yang terhubung.`
+}
+
+export const requestMonthlyReport = internalMutation({
+  args: {
+    ownerId: v.id("owners"),
+    channel: channelValidator,
+  },
+  returns: v.object({ text: v.string() }),
+  handler: async (ctx, args) => ({
+    text: await triggerMonthlyReportForOwner(ctx, args.ownerId, args.channel),
+  }),
+})
+
 export const processEvent = internalMutation({
     args: { channel: channelValidator, eventId: v.string(), chatId: v.string(), text: v.optional(v.string()), callbackAction: v.optional(v.union(v.literal("confirm"), v.literal("reject"), v.literal("upgrade"), v.literal("cancel"))), callbackReference: v.optional(v.string()), callbackQueryId: v.optional(v.string()), photoFileId: v.optional(v.string()), photoMediaId: v.optional(v.string()), senderKey: v.optional(v.string()), senderPhone: v.optional(v.string()), contactPhone: v.optional(v.string()), contactUserId: v.optional(v.string()), fromUserId: v.optional(v.string()), location: v.optional(v.object({ latitude: v.number(), longitude: v.number() })) },
   handler: async (ctx, args): Promise<ProcessResult> => {
@@ -367,14 +401,8 @@ export const processEvent = internalMutation({
     }
 
     if (parsed.kind === "monthly_report") {
-      const tier = await getOwnerSubscriptionTier(ctx, link.ownerId)
-      if (!isMonthlyReportAllowed(tier)) return response(args.channel, chatId, `🔑 *Laporan bulanan khusus Growth dan Pro*\n\nLaporan bulanan otomatis tersedia untuk tier Growth dan Pro.\n\n_Ketik ${commandForChannel(args.channel, "upgrade")} untuk melihat pilihan._`)
-      const properties = await ctx.db.query("properties").withIndex("by_owner", (q) => q.eq("ownerId", link.ownerId)).take(50)
-      const activeProperties = properties.filter((property) => property.isActive)
-      if (activeProperties.length === 0) return response(args.channel, chatId, "Belum ada properti aktif untuk dibuatkan laporan.")
-      const period = latestCompletedReportPeriod()
-      for (const property of activeProperties) await ctx.scheduler.runAfter(0, internal.monthlyReportsActions.generateAndDeliver, { ownerId: link.ownerId, propertyId: property._id, period })
-      return response(args.channel, chatId, `📄 Laporan ${period} sedang dibuat. ${activeProperties.length} PDF terpisah akan dikirim ke channel bot yang terhubung.`)
+      const reportText = await triggerMonthlyReportForOwner(ctx, link.ownerId, args.channel)
+      return response(args.channel, chatId, reportText)
     }
 
     if (actor.role === "admin" && isAdminCommand) {
