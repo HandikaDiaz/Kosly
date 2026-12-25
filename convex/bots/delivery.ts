@@ -5,7 +5,7 @@ import { v } from "convex/values"
 import { internal } from "../_generated/api"
 import { createPaymentReference } from "./commands"
 import { sendTelegramPaymentProof, sendTelegramPaymentReview, sendTelegramText } from "./telegram"
-import { buildWhatsAppReviewMessage, sendWhatsAppPaymentProof, sendWhatsAppPaymentReview, sendWhatsAppText } from "./whatsapp"
+import { buildWhatsAppReviewMessage, sendWhatsAppText } from "./whatsapp"
 import { propertyTabUrl } from "../lib/propertyTabs"
 import { normalizeIndonesianPhone } from "../lib/tenantIdentity"
 
@@ -27,18 +27,28 @@ export const sendPaymentUploaded = internalAction({
           delivered += 1
         }
         if (link.channel === "whatsapp") {
-          if (review.paymentType === "dp") {
-            const result = await ctx.runAction(internal.whatsappDelivery.sendWhatsAppNotification, { toPhoneE164: link.chatId, kind: "owner_dp_claim", params: { kode: summary.reference, kos: review.propertyName }, fallbackText: buildWhatsAppReviewMessage(summary), idempotencyKey: `payment:${review.paymentId}:owner_dp_claim` })
-            await ctx.runMutation(internal.notifications.recordDelivery, { paymentId: review.paymentId, ownerId: review.ownerId, channel: "whatsapp", status: result.ok ? "logged" : "failed", errorMessage: result.errorCode })
-            if (result.ok) delivered += 1
-            continue
-          }
-          if (!botEnv.WHATSAPP_ACCESS_TOKEN || !botEnv.WHATSAPP_PHONE_NUMBER_ID) continue
-          const result = review.proofUrl
-            ? await sendWhatsAppPaymentProof(botEnv.WHATSAPP_ACCESS_TOKEN, botEnv.WHATSAPP_PHONE_NUMBER_ID, link.chatId, summary, review.proofUrl)
-            : await sendWhatsAppPaymentReview(botEnv.WHATSAPP_ACCESS_TOKEN, botEnv.WHATSAPP_PHONE_NUMBER_ID, link.chatId, summary)
-          await ctx.runMutation(internal.notifications.recordDelivery, { paymentId: review.paymentId, ownerId: review.ownerId, channel: "whatsapp", status: "logged", externalMessageId: result.messages?.[0]?.id })
-          delivered += 1
+          const result = await ctx.runAction(internal.whatsappDelivery.sendWhatsAppNotification, {
+            toPhoneE164: link.chatId,
+            kind: "owner_payment_proof_uploaded",
+            params: {
+              kos: review.propertyName,
+              nama: review.tenantName,
+              kamar: review.roomNumber,
+              nominal: summary.amount,
+              kode: summary.reference,
+            },
+            headerImageUrl: review.proofUrl ?? undefined,
+            fallbackText: buildWhatsAppReviewMessage(summary),
+            idempotencyKey: `payment:${review.paymentId}:owner_payment_proof_uploaded`,
+          })
+          await ctx.runMutation(internal.notifications.recordDelivery, {
+            paymentId: review.paymentId,
+            ownerId: review.ownerId,
+            channel: "whatsapp",
+            status: result.ok ? "logged" : "failed",
+            errorMessage: result.errorCode,
+          })
+          if (result.ok) delivered += 1
         }
       } catch (error) {
         await ctx.runMutation(internal.notifications.recordDelivery, { paymentId: review.paymentId, ownerId: review.ownerId, channel: link.channel, status: "failed", errorMessage: error instanceof Error ? error.message : "Provider request failed" })
@@ -110,14 +120,25 @@ export const sendPaymentDecisionNotice = internalAction({
         console.error("Gagal mengirim sinkronisasi keputusan pembayaran")
       }
     }
-    const tenantPhone = review.tenantPhone.replace(/\D/g, "")
-    if (botEnv.WHATSAPP_ACCESS_TOKEN && botEnv.WHATSAPP_PHONE_NUMBER_ID && tenantPhone.length >= 9) {
+    const normalizedTenantPhone = review.tenantPhoneNormalized ?? normalizeIndonesianPhone(review.tenantPhone)
+    if (review.tenantConfirmedAt && normalizedTenantPhone) {
+      const nominal = `Rp ${review.amount.toLocaleString("id-ID")}`
+      const rejectionReason = review.rejectionReason ?? "Bukti belum dapat diverifikasi."
       const tenantText = args.decision === "confirmed"
-        ? `✅ *Pembayaran diterima*\n\nHalo ${review.tenantName}, pembayaran Anda sudah dikonfirmasi oleh pemilik kos.\n\nProperti: ${review.propertyName}\nKamar: ${review.roomNumber}\nNominal: Rp ${review.amount.toLocaleString("id-ID")}`
-        : `❌ *Pembayaran ditolak*\n\nHalo ${review.tenantName}, pembayaran Anda ditolak oleh pemilik kos.\n\nProperti: ${review.propertyName}\nKamar: ${review.roomNumber}\nNominal: Rp ${review.amount.toLocaleString("id-ID")}\nAlasan: ${review.rejectionReason ?? "Bukti belum dapat diverifikasi."}`
+        ? `Halo ${review.tenantName}, pembayaran Anda untuk ${review.propertyName} (Kamar ${review.roomNumber}) sebesar ${nominal} telah dikonfirmasi oleh pemilik kos. Terima kasih.`
+        : `Halo ${review.tenantName}, bukti pembayaran Anda untuk ${review.propertyName} (Kamar ${review.roomNumber}) sebesar ${nominal} belum dapat diverifikasi. Alasan: ${rejectionReason}. Silakan unggah ulang bukti pembayaran yang sesuai.`
       try {
-        const result = await sendWhatsAppText(botEnv.WHATSAPP_ACCESS_TOKEN, botEnv.WHATSAPP_PHONE_NUMBER_ID, tenantPhone, tenantText)
-        if (result.messages?.length) delivered += 1
+        const result = await ctx.runAction(internal.whatsappDelivery.sendWhatsAppNotification, {
+          toPhoneE164: normalizedTenantPhone,
+          kind: args.decision === "confirmed" ? "tenant_payment_confirmed" : "tenant_payment_rejected",
+          params:
+            args.decision === "confirmed"
+              ? { nama: review.tenantName, kos: review.propertyName, kamar: review.roomNumber, nominal }
+              : { nama: review.tenantName, kos: review.propertyName, kamar: review.roomNumber, nominal, alasan: rejectionReason },
+          fallbackText: tenantText,
+          idempotencyKey: `payment:${review.paymentId}:tenant_decision:${args.decision}`,
+        })
+        if (result.ok) delivered += 1
       } catch {
         console.error("Gagal mengirim hasil verifikasi pembayaran ke tenant")
       }

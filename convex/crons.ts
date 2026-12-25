@@ -61,8 +61,8 @@ export const runDailyReminders = internalMutation({
       await ctx.db.insert("notification_log", { ownerId: property.ownerId, propertyId: property._id, tenantId: tenant._id, type, occurredOn: todayDate, channel: "telegram", status: "logged", payload: JSON.stringify({ tenantName: tenant.name, dueDay: tenant.dueDay, period }) })
       await ctx.scheduler.runAfter(0, internal.bots.delivery.sendReminderNotice, { ownerId: property.ownerId, text: messageText })
 
-      // Send WhatsApp rent due reminder template to opt-in tenants (H-7, H-3, H-0)
-      if ((type === "reminder_due" || type === "reminder_today") && tenant.tenantConfirmedAt) {
+      // Send WhatsApp reminder template to opt-in tenants (H-7, H-3, H-0 -> pengingat_sewa; overdue -> pengingat_tunggakan)
+      if (tenant.tenantConfirmedAt) {
         const tenantPhone = tenant.tenantPhoneNormalized ?? normalizeIndonesianPhone(tenant.phone)
         if (tenantPhone) {
           const nominal = `Rp ${room.monthlyRent.toLocaleString("id-ID")}`
@@ -72,10 +72,13 @@ export const runDailyReminders = internalMutation({
             month: "long",
             year: "numeric",
           }).format(due)
-          const tenantText = `Halo ${tenant.name}, ini pengingat dari ${property.name}.\n\nSewa Kamar ${room.roomNumber} sebesar ${nominal} akan jatuh tempo pada ${jatuhTempo}.\n\nMohon lakukan pembayaran sebelum tanggal tersebut. Setelah membayar, balas pesan ini dengan foto bukti transfer. Terima kasih 🙏\nAbaikan pesan ini jika sudah membayar`
+          const isOverdue = type === "reminder_overdue"
+          const tenantText = isOverdue
+            ? `Halo ${tenant.name}, tagihan sewa ${property.name} (Kamar ${room.roomNumber}) sebesar ${nominal} telah melewati jatuh tempo pada ${jatuhTempo}. Mohon segera melakukan pembayaran dan kirimkan bukti transfer. Abaikan jika sudah membayar.`
+            : `Halo ${tenant.name}, ini pengingat dari ${property.name}.\n\nSewa Kamar ${room.roomNumber} sebesar ${nominal} akan jatuh tempo pada ${jatuhTempo}.\n\nMohon lakukan pembayaran sebelum tanggal tersebut. Setelah membayar, balas pesan ini dengan foto bukti transfer. Terima kasih 🙏\nAbaikan pesan ini jika sudah membayar`
           await ctx.scheduler.runAfter(0, internal.whatsappDelivery.sendWhatsAppNotification, {
             toPhoneE164: tenantPhone,
-            kind: "tenant_rent_reminder",
+            kind: isOverdue ? "tenant_rent_overdue" : "tenant_rent_reminder",
             params: {
               nama: tenant.name,
               kos: property.name,

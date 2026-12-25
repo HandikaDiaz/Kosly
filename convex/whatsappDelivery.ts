@@ -16,7 +16,12 @@ const kindValidator = v.union(
   v.literal("tenant_hold_reminder"),
   v.literal("tenant_review_invite"),
   v.literal("tenant_payment_received"),
-  v.literal("tenant_rent_reminder")
+  v.literal("tenant_rent_reminder"),
+  v.literal("tenant_payment_confirmed"),
+  v.literal("tenant_payment_rejected"),
+  v.literal("tenant_rent_overdue"),
+  v.literal("tenant_dp_settlement_reminder"),
+  v.literal("owner_payment_proof_uploaded")
 )
 
 type ProviderError = Error & { status?: number; providerCode?: number }

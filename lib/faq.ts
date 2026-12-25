@@ -149,13 +149,19 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: "Bot Telegram & WhatsApp",
     question: "Apakah bot WhatsApp dan Telegram BotKos bisa diajak chat dengan bahasa sehari-hari (AI)?",
     answer:
-      "Ya. BotKos dilengkapi asisten AI berbahasa Indonesia untuk membantu pemilik kos mengecek status kamar, tunggakan, atau kamar kosong cukup dengan mengetik pertanyaan natural seperti \"siapa yang belum bayar bulan ini?\" atau \"ada kamar kosong?\". Seluruh angka laporan tetap diambil langsung dari database terverifikasi, dan BotKos tidak pernah mengirimkan data pribadi (PII) penyewa seperti nama atau nomor HP ke layanan AI sehingga tetap patuh pada UU PDP No. 27 Tahun 2022.",
+      "Ya. BotKos dilengkapi asisten AI berbahasa Indonesia yang interaktif di WhatsApp dan Telegram. Pemilik kos cukup mengetik pertanyaan natural seperti \"siapa yang belum bayar bulan ini?\", \"ada kamar kosong?\", \"tolong buatkan laporan bulan ini\", \"bot ini bisa apa aja?\", atau bahkan menambah kamar baru langsung dari chat (\"tambah kamar 204 harga 1,5 juta\") beserta 17 detail fasilitas dan foto kamar. Seluruh angka laporan tetap diambil dari database terverifikasi dan 0% data pribadi (PII) penyewa dikirim ke layanan AI sehingga tetap patuh pada UU PDP No. 27 Tahun 2022.",
+  },
+  {
+    category: "Bot Telegram & WhatsApp",
+    question: "Apakah pemilik kos bisa menambah kamar baru langsung lewat chat WhatsApp atau Telegram?",
+    answer:
+      "Bisa. Pemilik kos cukup mengirim chat seperti \"Tambah kamar 204 harga 1,5 juta\" atau perintah /tambahkamar. Setelah nomor kamar dan harga bulanan tercatat, bot BotKos menampilkan daftar lengkap detail opsional setara form web (harga tahunan, deposit, DP booking, status listrik, lantai, luas kamar, kamar mandi dalam/luar, furnitur/elektronik, hingga upload foto kamar) yang bisa diisi sekaligus dalam satu balasan chat natural sebelum disimpan.",
   },
   {
     category: "Bot Telegram & WhatsApp",
     question: "Apakah pengingat tagihan WhatsApp BotKos aman dari spam atau blokir Meta?",
     answer:
-      "Ya. BotKos menggunakan WhatsApp Cloud API resmi Meta dengan template pesan kategori UTILITY yang telah disetujui Meta untuk pengingat jatuh tempo sewa dan konfirmasi penerimaan bukti bayar. Pengiriman template otomatis juga dibatasi khusus untuk penyewa yang sudah tercatat memberikan persetujuan (opt-in) saat mendaftar di link kos, menghubungi bot WhatsApp, atau dikonfirmasi persetujuannya oleh pemilik kos, sehingga kualitas nomor bot tetap aman dari laporan spam.",
+      "Ya. BotKos menggunakan WhatsApp Cloud API resmi Meta dengan 7 template pesan kategori UTILITY yang telah disetujui Meta (penerimaan bukti bayar, konfirmasi/penolakan pembayaran, pengingat jatuh tempo sewa, pengingat tunggakan, pengingat pelunasan DP, serta notifikasi bukti bayar ke pemilik). Pengiriman template otomatis ke penyewa dibatasi khusus bagi penyewa yang sudah tercatat memberikan persetujuan (opt-in) saat mendaftar di link kos, menghubungi bot WhatsApp, atau dikonfirmasi persetujuannya oleh pemilik kos.",
   },
   {
     category: "Bot Telegram & WhatsApp",

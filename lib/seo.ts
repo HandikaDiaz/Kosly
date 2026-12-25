@@ -192,12 +192,12 @@ export function buildSoftwareApplicationJsonLd(pricingEnabled = false) {
     offers,
     featureList: [
       "Dashboard status kamar kos real-time (lunas, menunggu review, telat, kosong) dengan proteksi anti double-booking",
-      "Integrasi bot resmi WhatsApp Cloud API (template UTILITY disetujui Meta berbasis opt-in) dan Telegram Bot API",
-      "Asisten AI bahasa Indonesia natural di WhatsApp & Telegram tanpa mengirim PII penyewa (0% PII, patuh UU PDP)",
-      "Pengingat jatuh tempo tagihan sewa otomatis setiap bulan untuk penyewa yang telah opt-in",
+      "Integrasi bot resmi WhatsApp Cloud API (7 template UTILITY disetujui Meta berbasis opt-in) dan Telegram Bot API",
+      "Asisten AI interaktif bahasa Indonesia di WhatsApp & Telegram (cek status, tunggakan, laporan PDF, panduan interaktif, dan tambah kamar pintar setara 17 field web + foto; 0% PII penyewa dikirim ke AI)",
+      "Pengingat jatuh tempo sewa, tunggakan, dan pelunasan DP otomatis untuk penyewa yang telah opt-in",
       "Link pendaftaran dan upload bukti transfer online tanpa penyewa perlu install aplikasi",
       "Verifikasi pembayaran 1-klik dari dashboard atau langsung lewat chat bot",
-      "Estimasi kas bulanan dan laporan PDF otomatis",
+      "Estimasi kas bulanan dan laporan PDF berkop surat otomatis",
     ],
   }
 }

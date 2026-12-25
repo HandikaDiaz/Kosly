@@ -12,6 +12,11 @@ export type WhatsAppTemplateKind =
   | "tenant_review_invite"
   | "tenant_payment_received"
   | "tenant_rent_reminder"
+  | "tenant_payment_confirmed"
+  | "tenant_payment_rejected"
+  | "tenant_rent_overdue"
+  | "tenant_dp_settlement_reminder"
+  | "owner_payment_proof_uploaded"
 
 type TemplateDefinition = {
   name: string
@@ -34,6 +39,11 @@ export const TEMPLATE_REGISTRY: Record<WhatsAppTemplateKind, TemplateDefinition>
   tenant_review_invite: { name: "bk_tenant_review_invite", language: TEMPLATE_LANGUAGE, category: "UTILITY", params: ["kos"], fallbackText: fallback("Undangan ulasan") },
   tenant_payment_received: { name: "bukti_bayar_diterima", language: TEMPLATE_LANGUAGE, category: "UTILITY", headerMedia: "image", params: ["nama", "kos", "kamar", "nominal"], fallbackText: fallback("Bukti pembayaran diterima dan menunggu verifikasi pemilik kos") },
   tenant_rent_reminder: { name: "pengingat_sewa", language: TEMPLATE_LANGUAGE, category: "UTILITY", params: ["nama", "kos", "kamar", "nominal", "jatuhTempo"], fallbackText: fallback("Pengingat jatuh tempo sewa kos") },
+  tenant_payment_confirmed: { name: "pembayaran_dikonfirmasi", language: TEMPLATE_LANGUAGE, category: "UTILITY", params: ["nama", "kos", "kamar", "nominal"], fallbackText: fallback("Pembayaran Anda telah dikonfirmasi pemilik kos") },
+  tenant_payment_rejected: { name: "pembayaran_ditolak", language: TEMPLATE_LANGUAGE, category: "UTILITY", params: ["nama", "kos", "kamar", "nominal", "alasan"], fallbackText: fallback("Bukti pembayaran Anda belum dapat diverifikasi") },
+  tenant_rent_overdue: { name: "pengingat_tunggakan", language: TEMPLATE_LANGUAGE, category: "UTILITY", params: ["nama", "kos", "kamar", "nominal", "jatuhTempo"], fallbackText: fallback("Tagihan sewa Anda telah melewati jatuh tempo") },
+  tenant_dp_settlement_reminder: { name: "pengingat_pelunasan_dp", language: TEMPLATE_LANGUAGE, category: "UTILITY", params: ["nama", "kos", "kamar", "nominal", "jatuhTempo"], fallbackText: fallback("Pengingat pelunasan booking DP kamar kos") },
+  owner_payment_proof_uploaded: { name: "notif_bukti_bayar_owner", language: TEMPLATE_LANGUAGE, category: "UTILITY", params: ["kos", "nama", "kamar", "nominal", "kode"], fallbackText: fallback("Ada bukti pembayaran baru menunggu verifikasi") },
 }
 
 export const isWindowOpen = (lastInboundAt: number | undefined, now: number) => Boolean(lastInboundAt && now - lastInboundAt < WINDOW_MS - WINDOW_SAFETY_MS)
@@ -51,7 +61,7 @@ export const buildTemplatePayload = (
   headerImageUrl?: string
 ) => {
   const definition = TEMPLATE_REGISTRY[kind]
-  const body = definition.params.map((key) => ({ type: "text", text: sanitizeTemplateParam(params[key] ?? "", key, key === "kos" ? 200 : 60) }))
+  const body = definition.params.map((key) => ({ type: "text", text: sanitizeTemplateParam(params[key] ?? "", key, key === "kos" || key === "alasan" ? 200 : 60) }))
   const components: Array<Record<string, unknown>> = []
   if (definition.headerMedia === "image") {
     const cleanUrl = headerImageUrl?.trim() ?? ""

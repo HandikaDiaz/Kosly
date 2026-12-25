@@ -15,7 +15,7 @@ import { confirmPaymentForOwner, rejectPaymentForOwner } from "../payments"
 import { createPaymentReference, createQueueReference, parseBotCommand } from "./commands"
 import { parseQueryCommand } from "./queries"
 import { buildTelegramCancelMarkup, buildTelegramUpgradeMessage } from "./telegram"
-import { parseRoomWizardInput } from "./roomWizard"
+import { answerRoomWizardQuestion, isLikelyWizardQuestion, parseRoomWizardInput } from "./roomWizard"
 import { buildOptionalRoomFieldsPrompt, finalizeAddRoomInContext, formatRoomDraftSummary, type RoomWizardData } from "./roomFlow"
 import { propertyTabUrl } from "../lib/propertyTabs"
 import { buildChatIdMessage, buildHelpMessage, buildUnknownCommandMessage, buildWelcomeMessage, buildWhatsAppConnectMessage, commandForChannel } from "./help"
@@ -375,6 +375,10 @@ export const processEvent = internalMutation({
         return response(args.channel, chatId, `❌ *Proses dibatalkan*\n\n_Ketik ${commandForChannel(args.channel, "help")} untuk melihat command yang tersedia._`)
       }
       if (conversation.currentStep === "property") {
+        if (isLikelyWizardQuestion(incomingText)) {
+          await ctx.db.patch("bot_conversation_state", conversation._id, { expiresAt: Date.now() + 15 * 60 * 1000 })
+          return response(args.channel, chatId, answerRoomWizardQuestion("property", incomingText))
+        }
         const properties = await ctx.db.query("properties").withIndex("by_owner", (q) => q.eq("ownerId", link.ownerId)).take(50)
         const selection = Number(incomingText)
         const property = Number.isInteger(selection) ? properties[selection - 1] : properties.find((item) => item.name.toLowerCase() === incomingText.toLowerCase())
@@ -401,6 +405,13 @@ export const processEvent = internalMutation({
           )
         }
         return { status: "room_details_chat" as const, ownerId: link.ownerId, channel: args.channel, chatId, stateId: conversation._id, text: incomingText }
+      }
+      if (
+        (conversation.currentStep === "room_number" || conversation.currentStep === "monthly_rent") &&
+        isLikelyWizardQuestion(incomingText)
+      ) {
+        await ctx.db.patch("bot_conversation_state", conversation._id, { expiresAt: Date.now() + 15 * 60 * 1000 })
+        return response(args.channel, chatId, answerRoomWizardQuestion(conversation.currentStep, incomingText))
       }
       const parsedWizard = parseRoomWizardInput(conversation.currentStep, incomingText)
       if (!parsedWizard.ok) return response(args.channel, chatId, parsedWizard.message)

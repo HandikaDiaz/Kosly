@@ -34,6 +34,7 @@ type Env = {
   readonly AUTH_GOOGLE_ID: string | undefined;
   readonly AUTH_GOOGLE_SECRET: string | undefined;
   readonly EMAIL_FROM: string | undefined;
+  readonly GEMINI_API_KEY: string | undefined;
   readonly JWT_PRIVATE_KEY: string | undefined;
   readonly META_APP_SECRET: string | undefined;
   readonly NEXT_PUBLIC_LEGAL_REVIEWED: string | undefined;
@@ -45,6 +46,7 @@ type Env = {
   readonly TELEGRAM_WEBHOOK_SECRET: string | undefined;
   readonly WHATSAPP_ACCESS_TOKEN: string | undefined;
   readonly WHATSAPP_BOT_NUMBER: string | undefined;
+  readonly WHATSAPP_GRAPH_API_VERSION: string | undefined;
   readonly WHATSAPP_PHONE_NUMBER_ID: string | undefined;
   readonly WHATSAPP_TEMPLATES_ENABLED: string | undefined;
   readonly WHATSAPP_VERIFY_TOKEN: string | undefined;

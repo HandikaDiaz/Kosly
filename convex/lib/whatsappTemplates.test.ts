@@ -90,4 +90,55 @@ describe("WhatsApp template registry", () => {
       ],
     })
   })
+
+  test("builds payloads for all 5 newly approved utility templates", () => {
+    expect(
+      buildTemplatePayload("tenant_payment_confirmed", {
+        nama: "Budi",
+        kos: "Kos Melati",
+        kamar: "101",
+        nominal: "Rp 1.500.000",
+      })
+    ).toMatchObject({ name: "pembayaran_dikonfirmasi", language: { code: "id" } })
+
+    expect(
+      buildTemplatePayload("tenant_payment_rejected", {
+        nama: "Budi",
+        kos: "Kos Melati",
+        kamar: "101",
+        nominal: "Rp 1.500.000",
+        alasan: "Foto bukti transfer buram",
+      })
+    ).toMatchObject({ name: "pembayaran_ditolak", language: { code: "id" } })
+
+    expect(
+      buildTemplatePayload("tenant_rent_overdue", {
+        nama: "Rina",
+        kos: "Kos Melati",
+        kamar: "101",
+        nominal: "Rp 1.500.000",
+        jatuhTempo: "17 Desember 2026",
+      })
+    ).toMatchObject({ name: "pengingat_tunggakan", language: { code: "id" } })
+
+    expect(
+      buildTemplatePayload("tenant_dp_settlement_reminder", {
+        nama: "Andi",
+        kos: "Kos Melati",
+        kamar: "202",
+        nominal: "Rp 1.050.000",
+        jatuhTempo: "25 Desember 2026",
+      })
+    ).toMatchObject({ name: "pengingat_pelunasan_dp", language: { code: "id" } })
+
+    expect(
+      buildTemplatePayload("owner_payment_proof_uploaded", {
+        kos: "Kos Melati",
+        nama: "Budi",
+        kamar: "101",
+        nominal: "Rp 1.500.000",
+        kode: "KSL-AB12CD",
+      })
+    ).toMatchObject({ name: "notif_bukti_bayar_owner", language: { code: "id" } })
+  })
 })

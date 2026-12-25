@@ -5,7 +5,9 @@ import type { MutationCtx } from "./_generated/server"
 import { requireOwner, requirePropertyOwner } from "./lib/auth"
 import { markCurrentPeriodPaid } from "./rentCharges"
 import { syncApplicationFromBooking } from "./lib/applicationBookingSync"
+import { internal } from "./_generated/api"
 import { assertRoomBookable } from "./lib/roomHolds"
+import { normalizeIndonesianPhone } from "./lib/tenantIdentity"
 
 export type BookingStatus = "pending" | "locked" | "paid_off" | "expired"
 export type BookingAction = "confirm_deposit" | "settle" | "expire"
@@ -216,8 +218,29 @@ export const processSettlementDeadlines = internalMutation({
       if (daysToDeadline === 1) {
         const alreadySent = (await ctx.db.query("notification_log").withIndex("by_tenant_and_type_and_date", (q) => q.eq("tenantId", tenant._id)).take(50)).some((n) => n.type === "settlement_reminder" && n.occurredOn === todayDate)
         if (!alreadySent) {
-          const deadlineStr = new Date(booking.settlement_deadline).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
+          const deadlineStr = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }).format(new Date(booking.settlement_deadline))
           await ctx.db.insert("notification_log", { ownerId: property.ownerId, propertyId: property._id, tenantId: tenant._id, type: "settlement_reminder", channel: "log_only", occurredOn: todayDate, status: "logged", payload: JSON.stringify({ bookingId: booking._id, daysLeft: 1, deadline: deadlineStr }) })
+          if (tenant.tenantConfirmedAt) {
+            const tenantPhone = tenant.tenantPhoneNormalized ?? normalizeIndonesianPhone(tenant.phone)
+            if (tenantPhone) {
+              const remainingAmount = Math.max(room.monthlyRent + (room.depositFee ?? 0) - booking.depositAmount, 0)
+              const nominal = `Rp ${remainingAmount.toLocaleString("id-ID")}`
+              const tenantText = `Halo ${tenant.name}, ini pengingat pelunasan booking ${property.name} (Kamar ${room.roomNumber}). Sisa pelunasan sebesar ${nominal} jatuh tempo pada ${deadlineStr}.`
+              await ctx.scheduler.runAfter(0, internal.whatsappDelivery.sendWhatsAppNotification, {
+                toPhoneE164: tenantPhone,
+                kind: "tenant_dp_settlement_reminder",
+                params: {
+                  nama: tenant.name,
+                  kos: property.name,
+                  kamar: room.roomNumber,
+                  nominal,
+                  jatuhTempo: deadlineStr,
+                },
+                fallbackText: tenantText,
+                idempotencyKey: `dp_settlement_reminder:${booking._id}:${todayDate}`,
+              })
+            }
+          }
           reminded++
         }
       }
